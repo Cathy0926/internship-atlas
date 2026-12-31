@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>合作事務所｜成大建築教學實務線上平台</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ext-resource-dependency" content="https://images.squarespace-cdn.com/content/v1/5a925e3baf209610a9b49287/1534408741850-UY0XW90LBFN5AB6BA3WV/%E4%BD%8E%E9%BB%9E%E6%97%A5%E6%99%AF%E5%A4%A7%E5%9C%96g.jpg" data-resource-id="ayDesignPhoto" />
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="_ds/classical-8e458fbe-e0fd-44de-9e10-7fdc3a119c17/styles.css">
+  <script src="_ds/classical-8e458fbe-e0fd-44de-9e10-7fdc3a119c17/_ds_bundle.js"></script>
+  <script src="theme-toggle.js"></script>
+  <script src="./image-slot.js"></script>
+  <style>
+    body { margin: 0; }
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 0 var(--space-6) var(--space-8); }
+    .firm-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-6); }
+    .firm-card { text-decoration: none; color: inherit; display: block; position: relative; }
+    .firm-card .plate { aspect-ratio: 4/3; overflow: hidden; position: relative; border: none; outline: none; filter: none; border-radius: var(--radius-md); transition: transform .3s cubic-bezier(.2,.7,.2,1), box-shadow .3s ease; }
+    .firm-card:hover { z-index: 2; }
+    .firm-card:hover .plate { transform: scale(1.06); box-shadow: var(--shadow-lg); }
+    .firm-card .plate img, .firm-card .plate [role="img"] { transition: transform .35s ease; }
+    .firm-card:hover .plate img, .firm-card:hover .plate [role="img"] { transform: scale(1.08); }
+    .carousel-track { width: 100%; height: 100%; position: relative; }
+    .carousel-slide { position: absolute; inset: 0; opacity: 0; transition: opacity .35s ease; }
+    .carousel-slide.active { opacity: 1; }
+    .carousel-nav {
+      position: absolute; top: 50%; transform: translateY(-50%); z-index: 3;
+      width: 26px; height: 26px; border-radius: 50%; border: none; cursor: pointer;
+      background: color-mix(in srgb, black 45%, transparent); color: #fff;
+      font-size: 16px; line-height: 1; display: flex; align-items: center; justify-content: center;
+      opacity: 0; transition: opacity .2s ease, background .2s ease;
+    }
+    .carousel-nav:hover { background: color-mix(in srgb, black 65%, transparent); }
+    .firm-card:hover .carousel-nav { opacity: 1; }
+    .carousel-prev { left: 6px; }
+    .carousel-next { right: 6px; }
+    .carousel-dots { position: absolute; bottom: 7px; left: 0; right: 0; z-index: 3; display: flex; justify-content: center; gap: 4px; }
+    .carousel-dot { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,0.55); }
+    .carousel-dot.active { background: #fff; }
+    /* 尚無照片：留白並標示「待更新」，放入照片後自動消失 */
+    .firm-card image-slot:not([data-filled])::part(ring) { display: none; }
+    .firm-card image-slot:not([data-filled])::part(empty) { opacity: 0; }
+    .firm-card image-slot:not([data-filled])::part(frame) { background: var(--color-bg, #fff); }
+    .photo-pending { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border: 1px solid var(--color-divider, #ddd); border-radius: var(--radius-md); font-size: 14px; letter-spacing: .12em; color: var(--color-text); pointer-events: none; }
+    .photo-pending > span { opacity: .65; }
+    image-slot[data-filled] + .photo-pending { display: none; }
+    .carousel-plate:has(.carousel-slide.active image-slot:not([data-filled])) .carousel-dot { background: color-mix(in srgb, var(--color-text) 25%, transparent); }
+    .carousel-plate:has(.carousel-slide.active image-slot:not([data-filled])) .carousel-dot.active { background: color-mix(in srgb, var(--color-text) 65%, transparent); }
+    .firm-card:hover .firm-name { color: var(--color-accent-700); }
+    @media (max-width: 860px) { .firm-grid { grid-template-columns: repeat(2, 1fr); } }
+    .stat-pill { display: flex; align-items: center; gap: 8px; }
+    .stat-pill svg { color: var(--color-accent-700); flex-shrink: 0; }
+    .stat-num { font-family: var(--font-heading); font-weight: 400; font-size: 22px; line-height: 1; }
+    .tab-btn { background: none; border: none; font-family: var(--font-heading); font-weight: var(--font-heading-weight); font-size: 16px; padding: var(--space-3) 0; cursor: pointer; color: color-mix(in srgb, var(--color-text) 55%, transparent); border-bottom: 2px solid transparent; margin-right: var(--space-6); }
+    .tab-btn.active { color: var(--color-text); border-bottom-color: var(--color-accent-700); }
+    .fav-btn {
+      position: absolute; top: 10px; right: 10px; z-index: 2;
+      width: 30px; height: 30px; border-radius: 50%; border: none;
+      background: color-mix(in srgb, white 88%, transparent); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      color: var(--color-neutral-700);
+    }
+    .fav-btn.active { color: var(--color-accent-700); }
+    .filter-select {
+      font-family: var(--font-body); font-size: 13px; padding: 8px 10px;
+      border: 1px solid var(--color-divider); border-radius: var(--radius-sm);
+      background: var(--color-bg); color: var(--color-text);
+    }
+    #nav-search-label { width: 56px !important; height:36px; overflow:hidden; transition:width 0.4s cubic-bezier(0.16,1,0.3,1); border:1px solid var(--color-divider); border-radius:999px; }
+    #nav-search-label.search-expanded { width: 230px !important; border-color: var(--color-accent); }
+  </style>
+</helmet>
+
+<template id="__bundler_thumbnail" data-bg-color="#fafafa">
+  <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+    <rect width="1200" height="800" fill="#fafafa"/>
+    <text x="600" y="430" text-anchor="middle" font-family="Georgia, serif" font-size="72" fill="#a31f34">成大建築</text>
+  </svg>
+</template>
+
+<nav class="nav">
+  <a href="實習地圖.dc.html?skipIntro=1" class="nav-brand" style="display:flex; align-items:center; gap:8px; text-decoration:none; color:inherit;"><img src="assets/ncku-logo.png" alt="國立成功大學校徽" style="height:26px; width:26px; object-fit:contain;">成大建築教學實務線上平台</a>
+  <a href="實習地圖.dc.html?skipIntro=1">首頁</a>
+  <a href="#" aria-current="page">合作事務所</a>
+  <a href="事務所列表.dc.html?favorites=1">收藏列表</a>
+  <label class="nav-search" id="nav-search-label" style="display:flex; align-items:center; flex-shrink:0; background:var(--color-bg);">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin:0 auto; opacity:0.65;"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+    <input type="text" placeholder="搜尋想去的事務所" value="{{ navSearchDraft }}" onInput="{{ onNavSearchInput }}" onKeyDown="{{ onNavSearchKeyDown }}"
+      style="border:none; outline:none; background:none; font-family:var(--font-body); font-size:13px; color:var(--color-text); width:100%; padding:0 14px 0 8px; flex:1; min-width:0;"
+      onFocus="{{ expandNavSearch }}"
+      onBlur="{{ collapseNavSearch }}"
+      onFocusCapture="{{ expandNavSearch }}"
+      onBlurCapture="{{ collapseNavSearch }}">
+  </label>
+  <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切換深色模式">
+    <span class="theme-toggle-core"></span>
+    <span class="theme-moon-bite"></span>
+    <svg class="theme-sun" viewBox="0 0 24 24">
+      <circle class="theme-sun-core" cx="12" cy="12" r="4"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </button>
+  <button type="button" class="nav-icon-circle" aria-label="使用者">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"></path><circle cx="12" cy="7" r="4"></circle></svg>
+  </button>
+</nav>
+
+<div class="wrap">
+  <p style="font-size:13px; margin: var(--space-4) 0 var(--space-2); opacity:0.75;">
+    <a href="實習地圖.dc.html?skipIntro=1">首頁</a> / <span>合作事務所</span>
+  </p>
+
+  <div style="display:grid; grid-template-columns: 1.6fr 1fr; gap: var(--space-8); align-items:end; margin-top: var(--space-4); margin-bottom: var(--space-6);">
+    <div>
+      <h1 style="font-size:36px; margin-bottom: var(--space-1);">{{ pageTitle }}</h1>
+      <sc-if value="{{ isFavoritesView }}" hint-placeholder-val="{{ false }}">
+        <p style="max-width:64ch; opacity:0.8; margin:0;">你收藏的事務所會顯示在這裡，點擊卡片上的愛心即可加入或移除收藏。</p>
+      </sc-if>
+      <sc-if value="{{ isDefaultView }}" hint-placeholder-val="{{ true }}">
+      <p style="max-width:64ch; opacity:0.8; margin:0;">點選卡片查看事務所詳情、學期／寒暑假實習人數與學生回饋。<br>可由此切換至<a href="實習地圖.dc.html">實習地圖彙整</a>依地址檢視分布情形。</p>
+      </sc-if>
+    </div>
+    <div style="display:flex; gap: var(--space-6); justify-content:flex-end;">
+      <div class="stat-pill">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"></path><path d="M9 22v-4h6v4"></path><path d="M9 7h1"></path><path d="M14 7h1"></path><path d="M9 11h1"></path><path d="M14 11h1"></path><path d="M9 15h1"></path><path d="M14 15h1"></path></svg>
+        <div><div class="stat-num">{{ kpis.totalFirms }}</div><div class="text-muted" style="font-size:11px;">合作事務所</div></div>
+      </div>
+      <div class="stat-pill">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        <div><div class="stat-num">{{ kpis.totalInterns }}</div><div class="text-muted" style="font-size:11px;">學生完成實習</div></div>
+      </div>
+      <div class="stat-pill">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="var(--color-accent-700)" stroke="var(--color-accent-700)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
+        <div><div class="stat-num">4.7<span style="font-size:12px; opacity:0.6;">/5</span></div><div class="text-muted" style="font-size:11px;">平均滿意度＊</div></div>
+      </div>
+    </div>
+  </div>
+  <p class="text-muted" style="font-size:10px; margin:0 0 var(--space-4); text-align:right;">＊ 平均滿意度為示意數值，待學生回饋問卷數據上線後更新</p>
+
+  <sc-if value="{{ isDefaultView }}" hint-placeholder-val="{{ true }}">
+  <div style="border-bottom:1px solid var(--color-divider); margin-bottom: var(--space-5);">
+    <button type="button" class="{{ domesticTabClass }}" onClick="{{ selectDomestic }}">國內事務所</button>
+    <button type="button" class="{{ intlTabClass }}" onClick="{{ selectIntl }}">國外事務所</button>
+  </div>
+  </sc-if>
+
+  <div style="display:flex; gap: var(--space-3); margin-bottom: var(--space-6); flex-wrap:wrap;">
+    <div style="position:relative; flex:1; min-width:220px;">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:11px; top:50%; transform:translateY(-50%); opacity:0.6;"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+      <input type="text" class="input" style="width:100%; padding-left:32px; box-sizing:border-box;" placeholder="搜尋事務所名稱或關鍵字" value="{{ searchQuery }}" onInput="{{ onSearchInput }}">
+    </div>
+    <select class="filter-select" value="{{ regionFilter }}" onChange="{{ onRegionChange }}">
+      <option value="">地區：全部</option>
+      <sc-for list="{{ regionOptions }}" as="r" hint-placeholder-count="6">
+        <option value="{{ r }}">{{ r }}</option>
+      </sc-for>
+    </select>
+    <button type="button" class="btn btn-ghost" style="white-space:nowrap; flex-shrink:0;" onClick="{{ clearFilters }}">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><path d="m19 6-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
+      清除篩選
+    </button>
+  </div>
+
+  <div class="firm-grid" style="margin-bottom: var(--space-6);">
+    <sc-for list="{{ visibleFirms }}" as="f" hint-placeholder-count="9">
+      <a class="firm-card" href="{{ f.href }}">
+        <button type="button" class="{{ f.favClass }}" onClick="{{ f.toggleFav }}" aria-label="收藏">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="{{ f.favFill }}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.51 4.04 3 5.5l7 7Z"></path></svg>
+        </button>
+        <div class="plate carousel-plate">
+          <div class="carousel-track">
+            <div class="carousel-slide active" data-idx="0">
+              <sc-if value="{{ f.photoUrl }}" hint-placeholder-val="{{ false }}">
+                <div role="img" aria-label="{{ f.n }}" style="width:100%; height:100%; background-size:cover; background-position:center; background-color:var(--color-neutral-200); background-image:url({{ f.photoUrl }});"></div>
+              </sc-if>
+              <sc-if value="{{ f.noPhoto }}" hint-placeholder-val="{{ false }}">
+                <image-slot id="{{ f.slotId }}" shape="rect" placeholder="{{ f.n }} 照片 1"></image-slot><div class="photo-pending"><span>待更新</span></div>
+              </sc-if>
+            </div>
+            <div class="carousel-slide" data-idx="1">
+              <image-slot id="{{ f.slotId }}-2" shape="rect" placeholder="{{ f.n }} 實習現場 2"></image-slot><div class="photo-pending"><span>待更新</span></div>
+            </div>
+            <div class="carousel-slide" data-idx="2">
+              <image-slot id="{{ f.slotId }}-3" shape="rect" placeholder="{{ f.n }} 實習現場 3"></image-slot><div class="photo-pending"><span>待更新</span></div>
+            </div>
+          </div>
+          <button type="button" class="carousel-nav carousel-prev" data-dir="-1" aria-label="上一張">‹</button>
+          <button type="button" class="carousel-nav carousel-next" data-dir="1" aria-label="下一張">›</button>
+          <div class="carousel-dots">
+            <span class="carousel-dot active" data-idx="0"></span>
+            <span class="carousel-dot" data-idx="1"></span>
+            <span class="carousel-dot" data-idx="2"></span>
+          </div>
+        </div>
+        <h4 class="firm-name" style="margin: var(--space-3) 0 4px; font-size:16px;">{{ f.n }}</h4>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+          <sc-for list="{{ f.cats }}" as="cat" hint-placeholder-count="2">
+            <span class="tag tag-accent">{{ cat }}</span>
+          </sc-for>
+          <sc-if value="{{ f.hasS }}" hint-placeholder-val="{{ false }}">
+            <span class="tag tag-outline">學期 {{ f.s }} 人</span>
+          </sc-if>
+          <sc-if value="{{ f.hasV }}" hint-placeholder-val="{{ false }}">
+            <span class="tag tag-outline">暑假 {{ f.v }} 人</span>
+          </sc-if>
+        </div>
+        <p class="text-muted" style="font-size:12px; margin:0 0 8px; display:flex; align-items:center; gap:4px;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+          {{ f.location }}
+        </p>
+        <span style="font-size:13px; color:var(--color-accent-700);">查看詳情 →</span>
+      </a>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{ hasMore }}" hint-placeholder-val="{{ false }}">
+    <div style="text-align:center; margin-bottom: var(--space-8);">
+      <button type="button" class="btn btn-secondary" onClick="{{ showMore }}">查看更多事務所</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ noResults }}" hint-placeholder-val="{{ false }}">
+    <p class="text-muted" style="text-align:center; padding: var(--space-8) 0;">沒有符合條件的事務所，請調整搜尋或篩選條件。</p>
+  </sc-if>
+
+  <p class="text-muted" style="font-size:11px; margin-top: var(--space-4);">＊ 名額會依各事務所公告為主，請至詳情頁確認最新資訊。</p>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const FIRMS = [
+  { n: 'Design 1st', city: '京都', country: '日本', s: 3, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-1', cats: ['都市規劃', '教育空間'], photoUrl: 'https://design1st.sakura.ne.jp/design1st/wp-content/uploads/2022/03/0-GENJI-1.jpg' },
+  { n: '株式会社メガ Méga', city: '京都', country: '日本', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-2', cats: ['公共建築', '醫療建築'], photoUrl: 'https://d6pmnsnqga8dz.cloudfront.net/wp/wp-content/uploads/2022/08/mega-niwanoie-006-1500x1001.jpg' },
+  { n: '常式建築師事務所', city: '宜蘭', country: '台灣', s: 1, v: 4, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-3', cats: ['教育空間', '文化空間'], photoUrl: 'https://images.chinatimes.com/newsphoto/2017-06-23/1024/20170623003237.jpg' },
+  { n: '禾磊建築', city: '台北', country: '台灣', s: 2, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-4', cats: ['商業空間', '景觀設計'] },
+  { n: '清水建築工坊', city: '台中', country: '台灣', s: 3, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-5', cats: ['室內設計', '公共建築'], photoUrl: 'https://d18q9ug4r0jjlh.cloudfront.net/wp-content/uploads/2017/10/IMG_2668.jpg' },
+  { n: '十一事務所', city: '台北', country: '台灣', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-6', cats: ['景觀設計', '綠建築'], photoUrl: 'https://tw.xrange.net/wp-content/uploads/2020/09/01-xrange_WW_LP_building-in-the-wild-2-625x625.jpg' },
+  { n: '東木空間設計', city: '台南', country: '台灣', s: 4, v: 5, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-7', cats: ['商業空間', '公共建築'] },
+  { n: '張景堯聯合建築師事務所', city: '台中', country: '台灣', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-8', cats: ['公共建築', '文化空間'], photoUrl: 'https://icrvb3jy.xinmedia.com/solomo/article/184242/CFF97ECB-90EE-6C9A-5348-98A8C013AA1C.jpeg' },
+  { n: '本土設計研究中心', city: '北京', country: '中國', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-9', cats: ['文化空間', '公共建築'] },
+  { n: 'Atelier Bow-Wow', city: '東京', country: '日本', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-10', cats: ['公共建築', '綠建築'], photoUrl: 'https://www.bow-wow.jp/profile/2023/HCK/HaikouCampKimitsu01.jpg' },
+  { n: '驚蟄國際 AYDesign', city: '台北', country: '台灣', s: 2, v: 3, href: '事務所詳細頁.dc.html', slotId: 'firm-11', cats: ['都市規劃', '綠建築'], photoUrl: (window.__resources && window.__resources.ayDesignPhoto) || 'https://images.squarespace-cdn.com/content/v1/5a925e3baf209610a9b49287/1534408741850-UY0XW90LBFN5AB6BA3WV/%E4%BD%8E%E9%BB%9E%E6%97%A5%E6%99%AF%E5%A4%A7%E5%9C%96g.jpg' },
+  { n: '孫立和建築師事務所', city: '台北', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-12', cats: ['公共建築', '醫療建築'], photoUrl: 'https://searchome-aws.hmgcdn.com/Article/doc17808/11.jpg' },
+  { n: '九穗聯合建築師事務所', city: '台南', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-13', cats: ['室內設計', '景觀設計'] },
+  { n: '關惠尤建築師事務所', city: '桃園', country: '台灣', s: 0, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-14', cats: ['醫療建築', '綠建築'] },
+  { n: '一界設計 EDGE', city: '重慶', country: '中國', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-15', cats: ['醫療建築', '綠建築'] },
+  { n: '境向聯合建築師事務所', city: '台北', country: '台灣', s: 4, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-16', cats: ['景觀設計', '綠建築'], photoUrl: 'https://photo.travelking.com.tw/scenery/6735467C-2AAA-441A-B0CE-C447E23A0F77_e.jpg' },
+  { n: 'Ashton Porter Architects', city: 'London', country: 'UK', s: 8, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-17', cats: ['室內設計', '公共建築'], photoUrl: 'https://ashtonporter.com/wp-content/uploads/2021/10/AP-GOV-003-e1633330735187.jpg' },
+  { n: '楊士正建築師事務所 IHES Design', city: '台南', country: '台灣', s: 0, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-18', cats: ['教育空間', '公共建築'] },
+  { n: '大尺建築＋郭旭原聯合建築師事務所', city: '台北', country: '台灣', s: 6, v: 5, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-19', cats: ['景觀設計', '公共建築'], photoUrl: 'https://images.adsttc.com/media/images/622f/1fd7/6a2b/af22/7e25/165a/large_jpg/dji-0898.jpg?1647255562' },
+  { n: '翁廷楷建築師事務所', city: '台南', country: '台灣', s: 2, v: 3, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-20', cats: ['室內設計', '商業空間'], photoUrl: 'https://www.ta-mag.net/photos/1685518149.jpg' },
+  { n: '陳柏銘建築師事務所', city: '台南', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-21', cats: ['住宅設計', '景觀設計'] },
+  { n: '張雷聯合建築師事務所', city: '南京', country: '中國', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-22', cats: ['室內設計', '綠建築'], photoUrl: 'https://images.adsttc.com/media/images/5f3a/f8cd/b357/6527/3300/0004/slideshow/Wanjing_Garden_Chaple-01%28c%29Yao_Li.jpg?1597700296' },
+  { n: '美港聯合股份有限公司', city: '台北', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-23', cats: ['綠建築', '醫療建築'] },
+  { n: 'Neri&Hu Design and Research Office 如恩设计研究室', city: '上海', country: '中國', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-24', cats: ['教育空間', '公共建築'], photoUrl: 'https://cdn.neriandhu.com/files/images/3999/3/neri-hu-people-2020.jpg' },
+  { n: 'Christian Höller Architekten', city: '其他', country: 'Austria', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-25', cats: ['公共建築', '綠建築'] },
+  { n: '成都常民世紀建築科技有限公司(謝英俊建築師事務所)', city: '成都', country: '中國', s: 3, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-26', cats: ['公共建築', '文化空間'] },
+  { n: '李祖原聯合建築師事務所', city: '台北', country: '台灣', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-27', cats: ['都市規劃', '醫療建築'], photoUrl: 'https://www.cylee.com/uploads/default/NS_project_relates/raw/667df0fad530c48308e27ab8b23a34cd.jpg' },
+  { n: '宏矩建築師事務所', city: '金門', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-28', cats: ['住宅設計', '綠建築'], photoUrl: 'https://icrvb3jy.xinmedia.com/solomo/article/178389/FC1F0155-F56D-A28A-1BC8-B6C1D5F42564.jpeg' },
+  { n: 'Atelier Boronski', city: '京都', country: '日本', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-29', cats: ['景觀設計', '教育空間'], photoUrl: 'https://static.wixstatic.com/media/04b663_6d57efbf2c424e699e40aad2b8f120dc~mv2.jpg/v1/fill/w_2394,h_1596,al_c,q_90,usm_0.66_1.00_0.01,enc_avif,quality_auto/04b663_6d57efbf2c424e699e40aad2b8f120dc~mv2.jpg' },
+  { n: '黃毅誠建築師事務所', city: '台南', country: '台灣', s: 0, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-30', cats: ['都市規劃', '景觀設計'], photoUrl: 'https://www.icheng.com.tw/Uploads/Album/22158_630015764162.jpg' },
+  { n: '澤新建築顧問有限公司', city: '台北', country: '台灣', s: 0, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-31', cats: ['醫療建築', '綠建築'], photoUrl: 'https://www.wzwx-group.com/images/salt-night.jpg' },
+  { n: '東築建築師事務所', city: '台南', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-32', cats: ['公共建築', '文化空間'] },
+  { n: '邱文傑建築師事務所', city: '台北', country: '台灣', s: 4, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-33', cats: ['商業空間', '景觀設計'], photoUrl: 'https://mljeg9rq6rcb.i.optimole.com/cb:zjTy~1f918/w:400/h:250/q:mauto/f:best/ig:avif/https://axbarchitecture.com/wp-content/uploads/2021/09/S__9576465.jpg' },
+  { n: '虛室亦白國際設計事務所', city: '新竹', country: '台灣', s: 0, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-34', cats: ['綠建築', '公共建築'] },
+  { n: '上滕聯合建築師事務所', city: '台北', country: '台灣', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-35', cats: ['公共建築', '景觀設計'], photoUrl: 'https://emergearchi.com/wp-content/uploads/2021/11/%E6%9C%AA%E5%91%BD%E5%90%8D-9-1024x680.gif' },
+  { n: 'RBTA Ricardo Bofill Taller de Arquitectura', city: 'Barcelona', country: 'Spain', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-36', cats: ['文化空間', '教育空間'] },
+  { n: '施忠賢結構技師事務所', city: '台南', country: '台灣', s: 0, v: 4, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-37', cats: ['室內設計', '公共建築'] },
+  { n: '玖柒聯合設計有限公司 YS SPACEDESIGN / 97 Studio', city: '台南', country: '台灣', s: 5, v: 12, href: '事務所詳細頁-玖柒.dc.html', slotId: 'firm-38', cats: ['文化空間', '都市規劃'], photoUrl: 'https://64.media.tumblr.com/e21ec2647a3945030623ab591701bc65/tumblr_inline_rs09bapAw01rwynt6_500.jpg' },
+  { n: 'Openbox Architects', city: '曼谷', country: '泰國', s: 3, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-39', cats: ['室內設計', '景觀設計'], photoUrl: 'https://images.adsttc.com/media/images/6aff/01bf/eabd/2a00/0193/24a2/large_jpg/TWPR-OPNBX_by_Panoramic_Studio__17_.jpg?1795097044' },
+  { n: '國泰建設', city: '台北', country: '台灣', s: 0, v: 3, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-40', cats: ['醫療建築', '景觀設計'], photoUrl: 'https://www.cathay-red.com.tw/Content/Upload/images/cases/1B12584/970_645.jpg' },
+  { n: '水牛建築師事務所', city: '台南', country: '台灣', s: 0, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-41', cats: ['景觀設計', '綠建築'] },
+  { n: 'CEBRA Architecture', city: '其他', country: 'Denmark', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-42', cats: ['公共建築', '文化空間'], photoUrl: 'https://www.cebra.dk/media/65ba5f950371e41903e4a234f572b32b9d32f7ba-2560x1707.jpg?rect=0,182,2560,1344&w=1200&h=630' },
+  { n: '所在建築師事務所＋陳亭劭建築師事務所', city: '桃園', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-43', cats: ['住宅設計', '景觀設計'] },
+  { n: '李浚熒建築師事務所', city: '台中', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-44', cats: ['醫療建築', '商業空間'], photoUrl: 'https://www.taiwan.net.tw/att/1/big_scenic_spots/pic_A12-00426_6.jpg' },
+  { n: '李林建築師事務所', city: '台南', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-45', cats: ['綠建築'] },
+  { n: '大將作聯合建築師事務所', city: '台中', country: '台灣', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-46', cats: ['商業空間', '公共建築'], photoUrl: 'https://buildbox.tw/sites/default/files/2020-09/16105993_1387673221289949_9070089744344797589_n.jpg' },
+  { n: '有限会社インタースペース Inter-Space', city: '東京', country: '日本', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-47', cats: ['住宅設計'] },
+  { n: 'Redek Design (KMUTT)', city: '曼谷', country: '泰國', s: 6, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-48', cats: ['景觀設計', '公共建築'], photoUrl: 'https://oph.co.th/wp-content/uploads/2017/06/14-LX-1-SFW.jpg' },
+  { n: 'WHAT architecture', city: 'London', country: 'UK', s: 5, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-49', cats: ['綠建築', '住宅設計'], photoUrl: 'https://images.adsttc.com/media/images/512e/78a0/b3fc/4b22/8600/00a5/large_jpg/Slide8.jpg?1414217132' },
+  { n: '陳哲生建築師事務所', city: '台東', country: '台灣', s: 3, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-50', cats: ['文化空間', '景觀設計'], photoUrl: 'https://icrvb3jy.xinmedia.com/solomo/article/211596/1017b84a-7472-4859-a82b-eba9eb0c11f5.webp' },
+  { n: '北京市多维度建筑咨询有限公司', city: '北京', country: '中國', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-51', cats: ['教育空間', '文化空間'] },
+  { n: 'RSAA, GmbH - RS associated architects', city: '北京', country: '中國', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-52', cats: ['商業空間', '公共建築'], photoUrl: 'https://static.buzzarchitects.com/30a198b96a0702d35419841b797d6b0f.jpg' },
+  { n: 'DNA Barcelona Architects', city: 'Barcelona', country: 'Spain', s: 8, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-53', cats: ['文化空間', '教育空間'], photoUrl: 'https://dna-barcelona.com/wp-content/uploads/2024/10/9.png' },
+  { n: 'CAZA Carlos Arnaiz Architects', city: 'New York', country: 'USA', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-54', cats: ['都市規劃'], photoUrl: 'https://caza.wpenginepowered.com/wp-content/uploads/2025/10/VNGC-HERO_IMAGE_CAZA-1920x1080.webp' },
+  { n: '乘園建築師事務所', city: '台南', country: '台灣', s: 0, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-55', cats: ['公共建築', '景觀設計'] },
+  { n: '軟設計建築研究室', city: '台中', country: '台灣', s: 0, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-56', cats: ['商業空間', '綠建築'] },
+  { n: '九典聯合建築師事務所', city: '台北', country: '台灣', s: 10, v: 4, href: '事務所詳細頁-九典.dc.html', slotId: 'firm-57', cats: ['文化空間'], photoUrl: 'https://www.bioarch.com.tw/storage/2025/08/02-3-1024x576.jpg' },
+  { n: '林雅茵建築師事務所', city: '台中', country: '台灣', s: 0, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-58', cats: ['教育空間', '商業空間'] },
+  { n: '大元設計咨詢有限公司 (大元上海分部)', city: '上海', country: '中國', s: 3, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-59', cats: ['都市規劃', '綠建築'], photoUrl: 'https://images.adsttc.com/media/images/65af/a0c1/9936/3f3d/8d9e/5ef2/slideshow/hainan-energy-trading-building-kris-yao-artech_3.jpg?1706008786' },
+  { n: '上海旭可建築設計有限公司', city: '上海', country: '中國', s: 7, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-60', cats: ['住宅設計', '公共建築'], photoUrl: 'https://images.adsttc.com/media/images/6202/80a2/3e4b/3127/6400/0023/slideshow/%E5%A4%9A%E5%8A%9F%E8%83%BD%E9%A6%86%E8%BF%9C%E6%99%AF%E5%8D%97.jpg?1644331163' },
+  { n: '古爵誌建築師事務所', city: '台北', country: '台灣', s: 3, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-61', cats: ['教育空間', '室內設計'] },
+  { n: '台灣大林組營造', city: '台北', country: '台灣', s: 0, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-62', cats: ['都市規劃', '住宅設計'], photoUrl: 'https://www.obayashi.com.tw/upload/banners/2025/e6463fdcb72e9d2139d60e1458f36c48-thumb.png' },
+  { n: '佇於建築師事務所', city: '其他', country: '台灣', s: 0, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-63', cats: ['商業空間', '公共建築'] },
+  { n: '本埠設計/蔡嘉豪建築師事務所', city: '台北', country: '台灣', s: 1, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-64', cats: ['都市規劃', '商業空間'], photoUrl: 'https://static.wixstatic.com/media/04728a_a73281fc49ca41b7b19af6d95f6e46eb~mv2.jpg/v1/fill/w_804,h_536,al_c,q_85,usm_0.66_1.00_0.01,enc_auto/04728a_a73281fc49ca41b7b19af6d95f6e46eb~mv2.jpg' },
+  { n: 'Dominique Perrault Architecture', city: 'Paris', country: 'France', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-65', cats: ['景觀設計', '都市規劃'], photoUrl: 'https://images.adsttc.com/media/images/679d/2ddd/1e52/8105/4a96/a5e4/slideshow/villejuif-gustave-roussy-station-dominique-perrault-architecture_15.jpg?1738354164' },
+  { n: '元根建築工房', city: '台南', country: '台灣', s: 10, v: 6, href: '事務所詳細頁-元根.dc.html', slotId: 'firm-66', cats: ['商業空間'], photoUrl: 'https://www.yuanken.com/images/works/24wmm1P7Rfrv4INBOC60A2vUKgtV529u/1X1RnJQC169Gh20Z51220j9wA3w7jaW8.jpg' },
+  { n: '久舍營造工作室', city: '杭州', country: '中國', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-67', cats: ['住宅設計', '醫療建築'], photoUrl: 'https://static.wixstatic.com/media/5a9745_18dceb6654c64488b529fe8c1097e7b8~mv2_d_2400_3000_s_4_2.jpg/v1/crop/x_0,y_103,w_2400,h_2794/fill/w_938,h_1088,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/SMD02221.jpg' },
+  { n: '黃明威建築師事務所＋撃壤設計', city: '台中', country: '台灣', s: 4, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-68', cats: ['教育空間', '室內設計'], photoUrl: 'http://www.studiobase.com.tw/_upload/image/project/1920x1080/9385f97f57d16737.jpg' },
+  { n: '群甡聯合建築師事務所', city: '台南', country: '台灣', s: 3, v: 8, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-69', cats: ['醫療建築', '文化空間'], photoUrl: 'https://tap-arch.tw/wp-content/uploads/2026/02/%E7%BE%A4%E7%94%A1%E4%BD%9C%E5%93%81_%E5%8F%B0%E5%8D%97%E5%B8%82%E5%92%8C%E9%A0%86%E8%BD%89%E9%81%8B%E7%AB%99%E6%96%B0%E5%BB%BA%E5%B7%A5%E7%A8%8B_00-1024x828.jpg' },
+  { n: '否則建築', city: '上海', country: '中國', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-70', cats: ['醫療建築', '室內設計'], photoUrl: 'https://freight.cargo.site/w/1600/q/94/i/864f68017e34f9b9463880819fcfc42dc5c80e6cbaecdcf3130880ea20e4995d/02_11_1600.jpg' },
+  { n: '蔡田田建築師事務所（澳門工程顧問有限公司）', city: '澳門', country: '中國', s: 0, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-71', cats: ['住宅設計'], photoUrl: 'https://p26.toutiaoimg.com/origin/tos-cn-i-qvj2lq49k0/0bc5b63bd53443fdbc04ce2265ad4c13?from=pc' },
+  { n: '綠野國際建築師事務所', city: '台北', country: '台灣', s: 1, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-72', cats: ['住宅設計', '室內設計'] },
+  { n: 'Philippe Rahm Architectes', city: 'Paris', country: 'France', s: 3, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-73', cats: ['文化空間'], photoUrl: 'http://www.philipperahm.com/data/projects/taiwan/tw1.jpg' },
+  { n: 'LoCa Studio', city: 'Barcelona', country: 'Spain', s: 11, v: 7, href: '事務所詳細頁-LoCaStudio.dc.html', slotId: 'firm-74', cats: ['室內設計'], photoUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR2A8RH0Qykbf1Ltw_B6g9Ex3IeAGX6sB5p9Q&s' },
+  { n: '曉房子聯合建築師事務所', city: '台南', country: '台灣', s: 0, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-75', cats: ['綠建築', '醫療建築'] },
+  { n: 'Josep Ferrando Architecture', city: 'Barcelona', country: 'Spain', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-76', cats: ['教育空間'], photoUrl: 'https://www.josepferrando.com/wp-content/uploads/2023/06/000_Installation2-scaled.jpg' },
+  { n: '王維仁建築研究室', city: '香港', country: '中國', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-77', cats: ['住宅設計', '室內設計'], photoUrl: 'https://freight.cargo.site/w/3000/q/75/i/dc3a65bb51dcfa9f57836611ead10698adf7b7faa0a78cf9f3ba16e955b21685/cul-p-01.jpg' },
+  { n: '一起設計規劃顧問有限公司', city: '高雄', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-78', cats: ['景觀設計', '都市規劃'], photoUrl: 'https://static.wixstatic.com/media/88a18d_a4b2b3c1dbaa4c999889546ed4c1ed4d~mv2_d_3419_2269_s_2.jpg/v1/fill/w_1113,h_613,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/88a18d_a4b2b3c1dbaa4c999889546ed4c1ed4d~mv2_d_3419_2269_s_2.jpg' },
+  { n: '和光接物環境建築設計', city: '台南', country: '台灣', s: 15, v: 7, href: '事務所詳細頁-和光接物.dc.html', slotId: 'firm-79', cats: ['公共建築', '商業空間'], photoUrl: 'https://www.wowlavie.com/files/article/a0/4910/atl_m_140004910_204.jpg' },
+  { n: 'TORAFU ARCHITECTS', city: '東京', country: '日本', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-80', cats: ['教育空間', '都市規劃'], photoUrl: 'https://torafu.com/wp-content/uploads/bkkp_02-768x512.jpg' },
+  { n: 'AECOM SG & MY', city: '其他', country: '馬來西亞', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-81', cats: ['景觀設計', '公共建築'], photoUrl: 'https://images.adsttc.com/media/images/6684/3b09/483c/b313/fa7a/beb9/slideshow/beijing-liangma-river-waterfront-landscape-corridor-aecom_3.jpg?1719941912' },
+  { n: '原型結構工程顧問有限公司', city: '台南', country: '台灣', s: 5, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-82', cats: ['醫療建築', '公共建築'], photoUrl: 'https://www.mashup.com.tw/as%20studio/banner/banner_20210311115025.jpg' },
+  { n: '坂茂建築設計(Shigeru Ban Architects)', city: '東京', country: '日本', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-83', cats: ['教育空間', '室內設計'], photoUrl: 'https://shigerubanarchitects.com/wp-content/uploads/2025/04/featured_Panoramic_4_HiroyukiHirai_credit_required.jpg' },
+  { n: 'Cook Robotham Architecture Bureau (CRAB Studio)', city: 'London', country: 'UK', s: 20, v: 1, href: '事務所詳細頁-CRAB.dc.html', slotId: 'firm-84', cats: ['住宅設計', '室內設計'], photoUrl: 'https://images.adsttc.com/media/images/52c9/baa7/e8e4/4ebc/ec00/0043/large_jpg/CRABSTUDIO_68.jpg?1388952201' },
+  { n: '和築建築師事務所', city: '台北', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-85', cats: ['室內設計', '景觀設計'] },
+  { n: '黃克翊建築師事務所', city: '台南', country: '台灣', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-86', cats: ['都市規劃', '商業空間'] },
+  { n: 'CLDS(磊德設計LDS)', city: '北京', country: '中國', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-87', cats: ['文化空間', '公共建築'] },
+  { n: '平田晃久建築設計事務所(Akihisa Hirata Architecture Office)', city: '東京', country: '日本', s: 3, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-88', cats: ['住宅設計', '景觀設計'], photoUrl: 'https://images.adsttc.com/media/images/609d/4f31/b8ef/e801/64fd/53b4/slideshow/054-taipei-roofs-005-c-dean-cheng.jpg?1620922199' },
+  { n: 'BeAr Architects', city: 'Bilbao', country: 'Spain', s: 4, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-89', cats: ['醫療建築'], photoUrl: 'https://images.adsttc.com/media/images/63ef/cd69/2b86/6c02/3bbb/c2f0/large_jpg/vivienda-dis-order-bear_6.jpg?1676660109' },
+  { n: '土上建築（北京工作室）', city: '北京', country: '中國', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-90', cats: ['教育空間'], photoUrl: 'http://www.onearthstudio.cn/img/434efdb98154420f94b5d77b9ad902c9.jpg' },
+  { n: 'Coffey Architects', city: 'London', country: 'UK', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-91', cats: ['住宅設計', '室內設計'], photoUrl: 'https://images.squarespace-cdn.com/content/v1/67bc25ac4af8830e261994f1/1740383700144-V6TMFRGIJ1A1IVZ4C9H4/Coffey-+The+Digi-Tech+Factory+%284%29.jpg?format=1500w' },
+  { n: '白洋建築設計工作室', city: '重慶', country: '中國', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-92', cats: ['商業空間'], photoUrl: 'https://www.archiposition.com/images/85-05.jpg?x-oss-process=image/resize,w_1920,limit_1/watermark,image_MjAxOC8wMy9zaHVpeWluLnBuZw,t_100,x_18,y_18' },
+  { n: '清華大學建築設計研究院', city: '北京', country: '中國', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-93', cats: ['景觀設計', '教育空間'], photoUrl: 'https://images.adsttc.com/media/images/5884/1fdc/e58e/ce34/9600/01bd/slideshow/06_%E5%8D%97%E7%AB%8B%E9%9D%A2_%C2%A9%E5%A7%9A%E5%8A%9B.jpg?1485053876' },
+  { n: '手塚建筑研究所 (Tezuka Architects)', city: '東京', country: '日本', s: 5, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-94', cats: ['綠建築', '都市規劃'], photoUrl: 'https://www.tezuka-arch.com/chinese/works/education/fujiyochien/img/001.jpg' },
+  { n: '陸昭雄建築師事務所', city: '台北', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-95', cats: ['商業空間', '文化空間'] },
+  { n: '場域設計&場域聯合建築師事務所', city: '台北', country: '台灣', s: 0, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-96', cats: ['醫療建築', '室內設計'], photoUrl: 'https://www.arch-field.com/img/case/urban/u05.jpg' },
+  { n: '太研規劃設計顧問有限公司', city: '台北', country: '台灣', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-97', cats: ['醫療建築', '教育空間'], photoUrl: 'https://www.motifla.com.tw/userfiles/images/20250417063942637.jpg' },
+  { n: '劉禹伶建築師事務所', city: '嘉義', country: '台灣', s: 1, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-98', cats: ['住宅設計', '景觀設計'], photoUrl: 'https://redesignandliu.com/wp-content/uploads/2025/06/Image9-1.jpg' },
+  { n: '潤建築工作室', city: '上海', country: '中國', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-99', cats: ['住宅設計', '綠建築'], photoUrl: 'https://www.archiposition.com/images/jobs/1705/%E6%B6%A6/%E6%B6%A62_%E6%B6%A6%E8%88%8D.jpg?x-oss-process=image/resize,w_1920,limit_1/watermark,image_MjAxOC8wMy9zaHVpeWluLnBuZw,t_100,x_18,y_18' },
+  { n: '千葉学建築計画事務所', city: '東京', country: '日本', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-100', cats: ['醫療建築', '室內設計'] },
+  { n: '直向建筑', city: '北京', country: '中國', s: 18, v: 2, href: '事務所詳細頁-直向建築.dc.html', slotId: 'firm-101', cats: ['文化空間', '綠建築'], photoUrl: 'https://media.licdn.com/dms/image/v2/C511BAQGpoS7cNsWgJw/company-background_10000/company-background_10000/0/1584486517030/vector_architects_cover?e=2147483647&v=beta&t=vd6eAbnXDuUiCjcEH4HzFJCS1DDdKwgm7a16Ec9NNJg' },
+  { n: 'Camp Design inc.', city: '東京', country: '日本', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-102', cats: ['綠建築', '教育空間'], photoUrl: 'https://camp-archi.com/wp-content/uploads/2024/01/jiajia16-1152x1536.jpg' },
+  { n: '保坂猛建築都市設計事務所 TAKESHI HOSAKA architects', city: '東京', country: '日本', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-103', cats: ['教育空間', '文化空間'], photoUrl: 'https://www.hosakatakeshi.com/projects/hoto_fudo/images/01.jpg' },
+  { n: 'de baes & associates', city: 'Brussels', country: 'Belgium', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-104', cats: ['商業空間', '醫療建築'], photoUrl: 'https://images.adsttc.com/media/images/5c7e/8800/284d/d1b0/4f00/0115/slideshow/feature_002__filip_dujardin_woning_Kortrijk.jpg?1551796196' },
+  { n: '前田紀貞建築事務所', city: '東京', country: '日本', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-105', cats: ['醫療建築', '文化空間'], photoUrl: 'https://images.adsttc.com/media/images/5d1f/b81a/284d/d139/3900/0010/slideshow/YiHsienLee-10.jpg?1562359813' },
+  { n: '工二建築設計事務所', city: '台南', country: '台灣', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-106', cats: ['綠建築', '文化空間'], photoUrl: 'https://hii.archi/slides/02.e1239cdd.jpg' },
+  { n: '黃宜清建築師事務所', city: '台南', country: '台灣', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-107', cats: ['醫療建築', '文化空間'] },
+  { n: '考工記工程顧問有限公司 + Origin Architects & Planners', city: '台中', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-108', cats: ['綠建築', '文化空間'], photoUrl: 'https://images.squarespace-cdn.com/content/v1/5ce8257d338ade0001772899/1563425441161-ZOXMBJ0J0OOR7E7VP46H/1201-1-min.jpg$1format=2500w' },
+  { n: '建學建築与工程设计所有限公司（JXAEDI）', city: '杭州', country: '中國', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-109', cats: ['景觀設計', '綠建築'] },
+  { n: '株式会社 SUEP / Hirokazu Suemitsu + Yoko Suemitsu', city: '東京', country: '日本', s: 3, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-110', cats: ['教育空間', '文化空間'], photoUrl: 'https://storage.googleapis.com/studio-cms-assets/projects/BmqMDAzrOX/s-1600x2400_v-frms_webp_bd436184-313b-4c47-a3dc-8741a0ebb0ab_regular.webp' },
+  { n: 'MORE ARCHITECTURE', city: '上海', country: '中國', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-111', cats: ['文化空間', '綠建築'], photoUrl: 'https://images.adsttc.com/media/images/670d/5e14/99d0/3a2e/cd7a/5c9a/large_jpg/dongshan-island-more-architecture_3.jpg?1728929316' },
+  { n: '御手洗龍建築設計事務所', city: '東京', country: '日本', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-112', cats: ['都市規劃', '文化空間'], photoUrl: 'https://images.squarespace-cdn.com/content/v1/55214347e4b01852f6f5077d/1692699911003-D7S61N5909CJKCSG9MNA/miraton_02.jpg?format=2500w' },
+  { n: '沈庭增建築師事務所', city: '台北', country: '台灣', s: 5, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-113', cats: ['室內設計', '醫療建築'], photoUrl: 'https://images.adsttc.com/media/images/5b18/aca9/f197/cca1/a300/0053/large_jpg/S_%288%29.jpg?1528343708' },
+  { n: '隈研吾建築都市設計事務所(KENGO KUMA & ASSOCIATES)', city: '東京', country: '日本', s: 3, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-114', cats: ['綠建築', '教育空間'], photoUrl: 'https://kkaa.co.jp/img/2022/05/060_2_1689.jpg' },
+  { n: '藤本壮介建築設計事務所 (Sou Fujimoto Architects)', city: '東京', country: '日本', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-115', cats: ['公共建築', '住宅設計'], photoUrl: 'https://images.adsttc.com/media/images/5cfe/62a8/284d/d191/4200/02d0/slideshow/ArbreBlanc_01_copyright_Cyrille_Weiner.jpg?1560175246' },
+  { n: '北京土人景观与建筑规划设计研究院', city: '北京', country: '中國', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-116', cats: ['景觀設計', '住宅設計'], photoUrl: 'https://www.turenscape.com/upload/project/coverpic/678d6373ee701185407f64c2e218d275.jpg' },
+  { n: '台灣餘弦建築師事務所', city: '台北', country: '台灣', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-117', cats: ['教育空間', '綠建築'], photoUrl: 'https://arctangent.com/home-us/wp-content/uploads/2020/01/chatham-101.jpg' },
+  { n: '横内敏人建築設計事務所  T. Yokouchi Architect & Associate', city: '京都', country: '日本', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-118', cats: ['都市規劃', '醫療建築'], photoUrl: 'https://www.yokouchi-t.com/cms/img/images/1701679208_0.jpeg' },
+  { n: 'Guallart Architects', city: 'Barcelona', country: 'Spain', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-119', cats: ['都市規劃', '公共建築'] },
+  { n: '張樞建築師事務所', city: '台北', country: '台灣', s: 7, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-120', cats: ['綠建築'], photoUrl: 'https://pgw.udn.com.tw/gw/photo.php?u=https://uc.udn.com.tw/photo/t3/2026/04/16/34860925.jpg' },
+  { n: '方尹萍空間設計', city: '台北', country: '台灣', s: 0, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-121', cats: ['教育空間', '醫療建築'] },
+  { n: '洪大為建築師事務所', city: '台北', country: '台灣', s: 0, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-122', cats: ['商業空間', '室內設計'] },
+  { n: 'TdB arquitectura', city: 'Barcelona', country: 'Spain', s: 0, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-123', cats: ['文化空間', '教育空間'], photoUrl: 'https://tdb-arquitectura.com/wp-content/uploads/2023/04/TdB-Arquitectura-Esade-Campus-Sant-Cugat-3.jpeg' },
+  { n: 'Jorge Vidal Studio', city: 'Barcelona', country: 'Spain', s: 5, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-124', cats: ['綠建築', '住宅設計'], photoUrl: 'https://images.adsttc.com/media/images/64c4/406e/edf1/695a/53bd/87e1/slideshow/casa-llor-jorge-vidal-studio_9.jpg?1690583253' },
+  { n: '森田一弥建築設計事務所', city: '京都', country: '日本', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-125', cats: ['商業空間', '公共建築'], photoUrl: 'https://i2.wp.com/morita-arch.com/wp-content/uploads/2019/03/DSC7582.jpg?resize=945%2C630' },
+  { n: 'Active Social Architecture', city: 'Rwanda', country: 'Rwanda', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-126', cats: ['住宅設計', '公共建築'], photoUrl: 'https://www.activesocialarchitecture.com/x/cdn/?https://storage.googleapis.com/production-sitebuilder-v1-0-7/917/221917/4xWv0zSK/a732285e8b4d48768b69d570f2519ec0' },
+  { n: '樸木聯合建築師事務所', city: '台南', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-127', cats: ['室內設計'] },
+  { n: '都市山葵 / 方瑋建築師事務所', city: '台南', country: '台灣', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-128', cats: ['醫療建築', '室內設計'], photoUrl: 'https://payload.cargocollective.com/1/10/324939/13903755/Urban-WasabiUntitled_Panorama-50-5x_670.jpg' },
+  { n: '皇苑建設', city: '台南', country: '台灣', s: 0, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-129', cats: ['教育空間', '商業空間'] },
+  { n: '中川エリカ建築設計事務所(Erika Nakagawa Office)', city: '東京', country: '日本', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-130', cats: ['商業空間', '公共建築'], photoUrl: 'https://www.mottimes.com/upload/motimages/mottimes_images_7920201005172927.JPG' },
+  { n: '十彥建築師事務所', city: '台北', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-131', cats: ['文化空間', '商業空間'], photoUrl: 'https://www.yenarch.com/upload/portfolio/240122029459.jpg' },
+  { n: '長谷川豪建築設計事務所', city: '東京', country: '日本', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-132', cats: ['景觀設計', '教育空間'], photoUrl: 'https://forgemind.net/media/wp-content/uploads/2019/03/3-1551659592.jpeg' },
+  { n: 'Q-Lab', city: '台北', country: '台灣', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-133', cats: ['綠建築', '商業空間'], photoUrl: 'https://images.squarespace-cdn.com/content/v1/56a0aaa21c1210d63aaad89d/247757f6-88c9-4f91-97ca-a20221e19e3a/2020-10-13-%E5%AF%8C%E9%82%A6%E7%8E%89%E6%88%90%E6%AE%B5-%E7%99%BD%E5%A4%A9%E9%B3%A5%E7%9E%B0.jpg?format=1500w' },
+  { n: '潘冀聯合建築師事務所', city: '台北', country: '台灣', s: 20, v: 8, href: '事務所詳細頁-潘冀.dc.html', slotId: 'firm-134', cats: ['綠建築', '景觀設計'], photoUrl: 'assets/panji-cover.png' },
+  { n: '石上純也建築設計事務所', city: '東京', country: '日本', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-135', cats: ['都市規劃', '醫療建築'], photoUrl: 'https://images.adsttc.com/media/images/65b7/b05b/87f3/9301/7cc6/6687/newsletter/zaishui-art-museum-junya-ishigami-plus-associates_8.jpg?1706537070' },
+  { n: 'Sino Pacific Construction Consultancy Co., LTD', city: '胡志明市', country: '越南', s: 0, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-136', cats: ['文化空間', '公共建築'] },
+  { n: 'Noiz Architects', city: '東京', country: '日本', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-137', cats: ['醫療建築', '文化空間'], photoUrl: 'https://noizarchitects.com/cms/wp-content/uploads/2024/03/220410_near_noiz.jpg' },
+  { n: 'Esumi Atlier 江角アトリエ', city: '其他', country: '日本', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-138', cats: ['商業空間', '室內設計'], photoUrl: 'https://esumi-atelier.com/assets/projects/6426/01_nagase_007.jpg' },
+  { n: '五十嵐淳建築設計事務所', city: '北海道', country: '日本', s: 4, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-139', cats: ['住宅設計', '教育空間'], photoUrl: 'https://s3.media-nisor.site/L_image/jun-igarashi_entry_2019_1127_181855_8698.jpg' },
+  { n: '雲南省城鄉規劃設計研究院', city: '雲南', country: '中國', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-140', cats: ['文化空間', '商業空間'] },
+  { n: '丁尺建築師事務所', city: '台南', country: '台灣', s: 2, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-141', cats: ['室內設計', '醫療建築'], photoUrl: 'https://jr-architects.com/UploadFile/Project/JR-202101291752_54422.jpg' },
+  { n: '即作建築 MINOR lab', city: '北京', country: '中國', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-142', cats: ['都市規劃', '教育空間'], photoUrl: 'https://images.squarespace-cdn.com/content/v1/5a3222012aeba5e20e28911c/1517818111824-JDIY4H5FUZ2EI83WU3ZD/000026.jpg?format=1000w' },
+  { n: '増田信吾＋大坪克亘建築師事務所', city: '東京', country: '日本', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-143', cats: ['教育空間', '室內設計'], photoUrl: 'https://forgemind.net/media/wp-content/uploads/2015/04/71561946569.jpeg' },
+  { n: '周祖珍建築師事務所', city: '台北', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-144', cats: ['教育空間'] },
+  { n: '黎光樺建築師事務所', city: '台南', country: '台灣', s: 1, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-145', cats: ['綠建築'], photoUrl: 'https://buildbox.tw/sites/default/files/2020-09/87051271_2994141823953720_5747553294528544768_o.jpg' },
+  { n: '山本理顕設計工場', city: '橫濱', country: '日本', s: 2, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-146', cats: ['公共建築', '商業空間'], photoUrl: 'https://riken-yamamoto.co.jp/cnc_manager/file/project/tmofa12.jpg' },
+  { n: '張瑪龍陳玉霖聯合建築師事務所 MAYU Architects', city: '高雄', country: '台灣', s: 10, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-147', cats: ['景觀設計', '公共建築'], photoUrl: 'https://icrvb3jy.xinmedia.com/solomo/article/125000/78DA3345-B567-617E-2E6C-7D76E538DC01.jpg' },
+  { n: '陳永川建築師事務所', city: '台中', country: '台灣', s: 0, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-148', cats: ['公共建築', '文化空間'], photoUrl: 'https://i.imgur.com/HN4GFva.jpg' },
+  { n: 'ON design partners', city: '橫濱', country: '日本', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-149', cats: ['都市規劃', '住宅設計'], photoUrl: 'https://images.microcms-assets.io/assets/0a78b78155854072a2e42eb8652b200f/25b65942fc394f7686f7a53d75860519/karuizawa365_happudai_004%20%281%29.jpg' },
+  { n: '永山祐子建築設計', city: '東京', country: '日本', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-150', cats: ['景觀設計', '住宅設計'], photoUrl: 'https://www.yukonagayama.co.jp/wp-content/uploads/2025/04/1-2048x1366.jpg' },
+  { n: '平井政俊建築設計事務所 Masatoshi Hirai Architects Atelier', city: '東京', country: '日本', s: 3, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-151', cats: ['教育空間', '都市規劃'], photoUrl: 'https://images.adsttc.com/media/images/5748/d127/e58e/ceea/7900/002c/slideshow/SGTR_108A_DC57063_L.jpg?1464389913' },
+  { n: 'StuD/O Architects', city: '曼谷', country: '泰國', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-152', cats: ['醫療建築', '都市規劃'], photoUrl: 'https://images.adsttc.com/media/images/62f1/0aba/54c3/bc11/52d5/0ef4/slideshow/casa-de-alisa-stu-d-o-architects_1.jpg?1659964108' },
+  { n: '大玗設計+陳冠瑋建築師事務所', city: '台南', country: '台灣', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-153', cats: ['公共建築', '商業空間'], photoUrl: 'https://static.wixstatic.com/media/b62978_1fbc60b7e6fc440daebf03f98cf55efb~mv2_d_7350_4905_s_4_2.jpg/v1/fill/w_750,h_473,al_c,q_80,usm_0.66_1.00_0.01,enc_auto/b62978_1fbc60b7e6fc440daebf03f98cf55efb~mv2_d_7350_4905_s_4_2.jpg' },
+  { n: 'HAS design and research', city: '曼谷', country: '泰國', s: 2, v: 3, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-154', cats: ['公共建築'], photoUrl: 'https://hasdesignandresearch.com/wp-content/uploads/2024/11/jenchieh-hung-kulthida-songkittipakdee_has-design-and-research_3.jpg' },
+  { n: 'AECOM 北京', city: '北京', country: '中國', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-155', cats: ['都市規劃', '商業空間'], photoUrl: 'https://aecom.com/wp-content/uploads/2021/06/social.png' },
+  { n: '雨耕聯合設計顧問有限公司', city: '台東', country: '台灣', s: 1, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-156', cats: ['醫療建築', '商業空間'] },
+  { n: '北京張永和非常建築設計事務所', city: '北京', country: '中國', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-157', cats: ['文化空間', '商業空間'], photoUrl: 'https://fs.mingpao.com/ldy/20250228/s00014/f087134aa38044f0a8a4b1a039a0be23.jpg' },
+  { n: 'all(zone)', city: '曼谷', country: '泰國', s: 2, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-158', cats: ['住宅設計', '商業空間'], photoUrl: 'https://cdn.prod.website-files.com/622a1bd21d852578395fd2b2/6253ed67571936a25d80eaf1_DSC06969%20copy-p-2600.jpeg' },
+  { n: '王銘鴻建築師事務所 WAA', city: '台中', country: '台灣', s: 1, v: 3, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-159', cats: ['室內設計', '綠建築'], photoUrl: 'https://www.waa.com.tw/en/_upload/image/project/large/8466968a0b7685d3_1192_5_3499_3499.jpg' },
+  { n: '曾永信建築師事務所', city: '台南', country: '台灣', s: 6, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-160', cats: ['教育空間', '商業空間'], photoUrl: 'https://images.vocus.cc/a4b4bd03-2785-43f9-b9e1-f67e0c219a21.jpg' },
+  { n: '謝英俊建築師事務所', city: '南投', country: '台灣', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-161', cats: ['文化空間', '都市規劃'] },
+  { n: '姜樂靜建築師事務所', city: '台中', country: '台灣', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-162', cats: ['住宅設計', '公共建築'], photoUrl: 'https://forgemind.net/media/wp-content/uploads/2022/07/8F150B28-AAB7-7DB4-E721-ECA3BBB962CC.jpg' },
+  { n: 'N/A nikolova/aarsø', city: 'Copenhagen', country: 'Denmark', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-163', cats: ['商業空間'], photoUrl: 'https://cdn.prod.website-files.com/63639721e987e834656840fa/6368f6da62c38adebe947775_1_5-p-1600.jpg' },
+  { n: '田中央聯合建築師事務所', city: '宜蘭', country: '台灣', s: 31, v: 7, href: '事務所詳細頁-田中央.dc.html', slotId: 'firm-164', cats: ['都市規劃'], photoUrl: 'https://forgemind.net/media/wp-content/uploads/2021/06/27-2.jpg' },
+  { n: '打開聯合文化創意有限公司', city: '台南', country: '台灣', s: 3, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-165', cats: ['教育空間', '文化空間'] },
+  { n: '玖柒聯合設計有限公司 97 Studio 雲南', city: '雲南', country: '中國', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-166', cats: ['公共建築'], photoUrl: 'https://64.media.tumblr.com/ca7b17aa773b33cbe00e6f02af9fc126/5201a983d0b8e172-95/s2048x3072/2410a77aade711b39ea4c327369f9a04eb8bf5c6.jpg' },
+  { n: '眾建築（北京PAO）', city: '北京', country: '中國', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-167', cats: ['室內設計', '綠建築'], photoUrl: 'http://peoples-architecture.cn/storage/app/media/projects/MANGBA-Arts%20Festival/Fabric%20Plugin%20Visitor%20Center/05.jpg' },
+  { n: '原地建築', city: '北京', country: '中國', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-168', cats: ['公共建築'], photoUrl: 'https://images.adsttc.com/media/images/5386/b1e7/c07a/80f1/8f00/0088/slideshow/02_3-D_alley_01_MG_1200.jpg?1401336272' },
+  { n: '十時建築團隊 NONE TO TEN ARCHITECTS', city: '台中', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-169', cats: ['住宅設計', '景觀設計'] },
+  { n: '中村拓志＆NAP建築設計事務所', city: '東京', country: '日本', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-170', cats: ['景觀設計', '文化空間'], photoUrl: 'https://images.adsttc.com/media/images/57bd/f710/e58e/ce95/3e00/0064/slideshow/sayama_reihaidou_031.jpg?1472067312' },
+  { n: '趙揚建築工作室', city: '雲南', country: '中國', s: 5, v: 4, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-171', cats: ['商業空間', '室內設計'], photoUrl: 'https://images.squarespace-cdn.com/content/v1/57612104c6fc08526049ceff/1661927174212-G3E3LV0A6K08WG5SYAH0/2022.07.26-27_Zhaoyang_Architects_Pu%27er_Villa_0003_LO-RES.jpg?format=1500w' },
+  { n: '元鼎建築師事務所', city: '台中', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-172', cats: ['綠建築', '文化空間'] },
+  { n: 'Helsinki Zürich Office Ltd.', city: 'Helsinki', country: 'Finland', s: 10, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-173', cats: ['室內設計', '公共建築'], photoUrl: 'https://wsrv.nl/?url=https://helsinkizurich.com/wp-content/uploads/2016/01/DSC7984-2-1024x683.jpg' },
+  { n: '團紀彥建築設計事務所', city: '東京', country: '日本', s: 4, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-174', cats: ['教育空間', '醫療建築'], photoUrl: 'https://static.wixstatic.com/media/b5bb9a_64374285ee904f7f8333951cb996c91b~mv2.jpg/v1/crop/x_93,y_48,w_1751,h_987/fill/w_1751,h_987,al_c,q_85,enc_avif,quality_auto/%E5%AF%A7%E6%B3%A2_top_s.jpg' },
+  { n: '仲觀聯合建築師事務所', city: '台北', country: '台灣', s: 3, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-175', cats: ['綠建築', '教育空間'] },
+  { n: '吉村靖孝建築設計事務所', city: '東京', country: '日本', s: 5, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-176', cats: ['室內設計', '教育空間'], photoUrl: 'https://forgemind.net/media/wp-content/uploads/2025/01/slide_work_04.jpg' },
+  { n: 'Sher Maker Studio', city: '清邁', country: '泰國', s: 1, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-177', cats: ['醫療建築', '室內設計'], photoUrl: 'https://images.adsttc.com/media/images/65f2/2440/ddef/cf7f/4fbe/c19e/slideshow/jomthong-raintree-house-sher-maker_1.jpg?1710367832' },
+  { n: 'MIAS Architects', city: 'Barcelona', country: 'Spain', s: 3, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-178', cats: ['住宅設計', '綠建築'], photoUrl: 'https://images.adsttc.com/media/images/5014/91dd/28ba/0d39/5000/062a/slideshow/stringio.jpg?1414414509' },
+  { n: 'OH DEAR studio', city: '台南', country: '台灣', s: 0, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-179', cats: ['景觀設計', '綠建築'], photoUrl: 'https://format.creatorcdn.com/9ed41e2b-d711-47f7-852c-5d9ac4197d04/0/0/0/44,0,742,472,1600,1200/0-0-0/df7e7a0c-6e5b-473d-ace8-7991c316890b/1/2/OHDEAR05.png?fjkss=exp=2114312664~hmac=37f671879d7f3dfd581a60852bbb0820e01a0639f77eefb1e41c8a7ec4010169' },
+  { n: '共感地景創作', city: '台南', country: '台灣', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-180', cats: ['文化空間', '綠建築'] },
+  { n: '軸組聯合建築師事務所', city: '台中', country: '台灣', s: 0, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-181', cats: ['景觀設計', '教育空間'] },
+  { n: 'OOIIO Arquitectura', city: 'Madrid', country: 'Spain', s: 10, v: 4, href: '事務所詳細頁-OOIIO.dc.html', slotId: 'firm-182', cats: ['綠建築'], photoUrl: 'https://ooiio.com/wp-content/uploads/2024/05/Casa-Villafranca-OOIIO-Arquitectos-Madrid.jpg' },
+  { n: '查少峪建築空間研究室', city: '台南', country: '台灣', s: 1, v: 11, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-183', cats: ['醫療建築', '商業空間'], photoUrl: 'https://storage.googleapis.com/storage.iecosyst.com/1950_09436f73e6f84e32a4e899080c89eb84.jpg' },
+  { n: '究境聯合建築師事務所 office aaa', city: '台中', country: '台灣', s: 4, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-184', cats: ['綠建築', '文化空間'], photoUrl: 'https://v3-statics.mirrormedia.mg/images/20200917110458-f4a14545530888f3de0be2cb6156b627-w2400.jpg' },
+  { n: '王銘顯建築師事務所', city: '台中', country: '台灣', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-185', cats: ['文化空間', '室內設計'] },
+  { n: 'Brunerie & Irissou Architects', city: '其他', country: 'France', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-186', cats: ['文化空間'], photoUrl: 'https://brunerie-irissou.com/templates/yootheme/cache/VINOVALIE-38bc84da.webp' },
+  { n: '互助營造', city: '台北', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-187', cats: ['住宅設計', '教育空間'], photoUrl: 'https://www.futsu.com.tw/images/portfolio/11.jpg' },
+  { n: '境衍設計+林柏陽建築師事務所', city: '台北', country: '台灣', s: 4, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-188', cats: ['教育空間'], photoUrl: 'https://images.adsttc.com/media/images/5de4/ead3/3312/fda8/2a00/01a9/large_jpg/11.jpg?1575283401' },
+  { n: '大藏聯合建築師事務所', city: '雲林', country: '台灣', s: 6, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-189', cats: ['教育空間', '綠建築'], photoUrl: 'https://architdz.com/wp-content/uploads/2022/10/18_OSP0172-746x548.jpg' },
+  { n: '大山開發建築師事務所/大山空間設計', city: '台南', country: '台灣', s: 5, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-190', cats: ['住宅設計', '景觀設計'], photoUrl: 'https://www.tsdesign.tw/wp-content/uploads/ngg_featured/DSC2394.jpg' },
+  { n: '九典聯合建築師事務所 (南所)', city: '台南', country: '台灣', s: 2, v: 6, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-191', cats: ['公共建築', '文化空間'], photoUrl: 'https://www.bioarch.com.tw/storage/2024/12/01-4.jpg' },
+  { n: 'Ensamble Studio', city: 'Madrid', country: 'Spain', s: 6, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-192', cats: ['景觀設計', '教育空間'], photoUrl: 'https://images.adsttc.com/media/images/577b/c92e/e58e/ce23/2d00/01ee/slideshow/ENSAMBLE_STUDIO_STRUCTURES_OF_LANDSCAPE_DOMO_08_Down_01.jpg?1467730207' },
+  { n: '趙奕翔建築師事務所', city: '台北', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-193', cats: ['都市規劃', '公共建築'], photoUrl: 'https://payload.cargocollective.com/1/19/623488/11547915/20230926_home-page_1000.png' },
+  { n: '柏成設計 JC. Architecture & Design', city: '台北', country: '台灣', s: 1, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-194', cats: ['醫療建築', '綠建築'], photoUrl: 'https://images.squarespace-cdn.com/content/v1/575e2092a3360c3866b59ee1/1675673836135-JJQ3AR32PG5TT0A9UQQU/_KMZ8949.jpg$1format=1500w' },
+  { n: 'OPEN建筑事务所', city: '北京', country: '中國', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-195', cats: ['商業空間', '住宅設計'], photoUrl: 'https://images.adsttc.com/media/images/6728/9306/3dfd/b459/4124/5684/large_jpg/sun-tower-open-architecture_5.jpg?1730712338' },
+  { n: 'C+A - Coelacanth and Associates (CAt)', city: '東京', country: '日本', s: 3, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-196', cats: ['景觀設計', '文化空間'], photoUrl: 'https://c-and-a.co.jp/c-and-a/projects/fukushima_agricultural_college/m_21.jpeg?20250708003' },
+  { n: 'Gianluca Milesi Architecture Studio', city: 'Milan', country: 'Italy', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-197', cats: ['住宅設計', '教育空間'], photoUrl: 'https://i-p.rmcdn.net/6509c26ed37649006985fcd5/5166193/image-2db2ff65-4a15-4f3b-a12c-c803f20d6ea5.jpg?w=524&e=webp&cX=0&cY=4.483516483516496&cW=3264&cH=2439.032967032967' },
+  { n: '德豐木業', city: '南投', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-198', cats: ['公共建築', '商業空間'], photoUrl: 'https://www.tefeng.com.tw/upload/indexguide/251204033510.jpg' },
+  { n: '虎衛營文史工作室', city: '台南', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-199', cats: ['醫療建築', '室內設計'] },
+  { n: 'Boyarsky Murphy Architects', city: 'London', country: 'UK', s: 11, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-200', cats: ['教育空間', '醫療建築'], photoUrl: 'https://boyarskymurphy.com/wp-content/uploads/2011/03/21dpa1-e1300985048213.jpg' },
+  { n: '大元建築工場', city: '台北', country: '台灣', s: 4, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-201', cats: ['公共建築', '景觀設計'], photoUrl: 'https://live.staticflickr.com/5264/5888263620_d3bd5358bb_b.jpg' },
+  { n: '致正建筑工作室', city: '上海', country: '中國', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-202', cats: ['綠建築', '公共建築'], photoUrl: 'https://images.adsttc.com/media/images/6638/cf49/c734/941e/193e/34ab/slideshow/marketplace-of-north-coast-aranya-changli-qinhuangdao-atelier-z-plus_7.jpg?1714999129' },
+  { n: 'ASWA(Architectural Studio of Work - Aholic)', city: '曼谷', country: '泰國', s: 5, v: 2, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-203', cats: ['商業空間', '教育空間'], photoUrl: 'https://images.squarespace-cdn.com/content/v1/5738ad2e22482e97a850d653/1654148223093-2EK1MW2OTO8I6H2SUS2T/SLOT_AE07.jpg?format=1000w' },
+  { n: '叁一建築師事務所', city: '台北', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-204', cats: ['商業空間'] },
+  { n: '劉培森建築師事務所', city: '台北', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-205', cats: ['住宅設計', '室內設計'], photoUrl: 'https://5mtz55f1.tinifycdn.com/storage/app/uploads/public/676/278/8b5/6762788b55a06513104275.jpg?resize.method=cover&resize.width=1200&resize.height=800' },
+  { n: '三才和建築師事務所', city: '台中', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-206', cats: ['公共建築', '商業空間'] },
+  { n: '侯林設計 Studio HOU x LIN', city: '高雄', country: '台灣', s: 0, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-207', cats: ['醫療建築'], photoUrl: 'https://www.pier2base.tw/upload/attachments/xm/7838553155.jpg' },
+  { n: '家琨建築', city: '成都', country: '中國', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-208', cats: ['綠建築', '文化空間'], photoUrl: 'https://i0.wp.com/4tconsultgroup.com/wp-content/uploads/2025/03/image-2.png?resize=1024%2C767&ssl=1' },
+  { n: '小堀哲夫建築設計事務所 Tetsuo Kobori Architects', city: '東京', country: '日本', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-209', cats: ['住宅設計', '公共建築'], photoUrl: 'https://tk-a.jp/en/wp-content/uploads/sites/2/2017/01/shimosuwa-minami-elementary-school_top.jpg' },
+  { n: '蘆田暢人建築設計事務所', city: '東京', country: '日本', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-210', cats: ['文化空間', '公共建築'], photoUrl: 'https://ashdaa.com/JP/app/wp-content/uploads/2023/09/MG_7350-scaled.jpg' },
+  { n: 'スズキ建築設計事務所', city: '其他', country: '日本', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-211', cats: ['都市規劃', '綠建築'], photoUrl: 'https://www.suzuki-naturaldesign.com/wp-content/themes/snd/images/works/mn5.jpg' },
+  { n: 'Matters Arkitekter', city: 'Copenhagen', country: 'Denmark', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-212', cats: ['醫療建築', '都市規劃'], photoUrl: 'https://www.mttrs.dk/uploads/6/1/3/5/61356659/ventilen-02_orig.jpg' },
+  { n: '有限会社Tommy’s Works', city: '東京', country: '日本', s: 0, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-213', cats: ['綠建築', '住宅設計'], photoUrl: 'https://www.tommys-works.jp/wp-content/uploads/2019/03/15-33.jpg' },
+  { n: 'Upton-Hansen Architects (UHA)', city: 'London', country: 'UK', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-214', cats: ['綠建築', '住宅設計'], photoUrl: 'https://storage.googleapis.com/storage.iecosyst.com/Image/1103_846bd4778b364e81b2fb17a986fae0f2.jpg' },
+  { n: 'Urbanitree', city: 'Barcelona', country: 'Spain', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-215', cats: ['教育空間'], photoUrl: 'https://images.adsttc.com/media/images/686d/79b9/fa62/9514/4cdd/f61e/large_jpg/african-flow-kindergarten-urbanitree_4.jpg?1752005093' },
+];
+
+// 沒有專屬頁的事務所連到「資料待更新」頁，並帶上名稱與地點
+const firmHref = (f) => f.href.includes('待更新')
+  ? f.href + '?' + new URLSearchParams({ n: f.n, city: f.city, country: f.country })
+  : f.href;
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    let favs = [];
+    try {
+      favs = JSON.parse(localStorage.getItem('ncku-firm-favorites') || '[]');
+    } catch (e) {
+      favs = [];
+    }
+    const favoritesOnly = new URLSearchParams(window.location.search).get('favorites') === '1';
+    this.state = {
+      activeTab: 'domestic',
+      searchQuery: '',
+      regionFilter: '',
+      favorites: favs,
+      favoritesOnly,
+      visibleCount: 12,
+      navSearchDraft: '',
+    };
+  }
+
+  _toggleFav(name) {
+    const set = new Set(this.state.favorites);
+    if (set.has(name)) set.delete(name);
+    else set.add(name);
+    const list = [...set];
+    try {
+      localStorage.setItem('ncku-firm-favorites', JSON.stringify(list));
+    } catch (e) {}
+    this.setState({ favorites: list });
+  }
+
+  componentDidMount() {
+    const themeBtn = document.getElementById('theme-toggle');
+    if (themeBtn && !themeBtn._nckuThemeWired) {
+      themeBtn._nckuThemeWired = true;
+      themeBtn.addEventListener('click', () => { if (window.toggleNckuTheme) window.toggleNckuTheme(); });
+    }
+    this._wireCarousels();
+  }
+
+  _setNavSearchExpanded(expanded) {
+    const label = document.getElementById('nav-search-label');
+    if (label) label.classList.toggle('search-expanded', expanded);
+  }
+
+  _submitNavFirmSearch() {
+    const q = (this.state.navSearchDraft || '').trim().toLowerCase();
+    if (!q) return;
+    const match = FIRMS.find((f) => f.n.toLowerCase().includes(q));
+    if (match) window.location.href = firmHref(match);
+  }
+
+  // Delegated so it keeps working as sc-for reorders/filters cards; the
+  // prev/next click must not fall through to the card's own <a> link.
+  _wireCarousels() {
+    if (this._carouselWired) return;
+    this._carouselWired = true;
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('.carousel-nav');
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const plate = btn.closest('.carousel-plate');
+      if (!plate) return;
+      const slides = [...plate.querySelectorAll('.carousel-slide')];
+      const dots = [...plate.querySelectorAll('.carousel-dot')];
+      let idx = slides.findIndex((s) => s.classList.contains('active'));
+      if (idx < 0) idx = 0;
+      const dir = parseInt(btn.getAttribute('data-dir'), 10) || 1;
+      idx = (idx + dir + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+      dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+    });
+  }
+
+  renderVals() {
+    const favSetEarly = new Set(this.state.favorites);
+    const isDomestic = this.state.activeTab === 'domestic';
+    const pool = this.state.favoritesOnly
+      ? FIRMS.filter((f) => favSetEarly.has(f.n))
+      : FIRMS.filter((f) => isDomestic ? f.country === '台灣' : f.country !== '台灣');
+
+    const q = this.state.searchQuery.trim().toLowerCase();
+    const filtered = pool.filter((f) => {
+      if (this.state.regionFilter && f.city !== this.state.regionFilter) return false;
+      if (q && !f.n.toLowerCase().includes(q)) return false;
+      return true;
+    }).sort((a, b) => (b.photoUrl ? 1 : 0) - (a.photoUrl ? 1 : 0)); // 有照片的排前面，其餘維持原順序
+
+    const regionOptions = [...new Set(pool.map((f) => f.city))];
+
+    const totalFirms = FIRMS.length;
+    const totalInterns = FIRMS.reduce((a, f) => a + f.s + f.v, 0);
+
+    const favSet = new Set(this.state.favorites);
+
+    const visibleFirms = filtered.slice(0, this.state.visibleCount).map((f) => ({
+      n: f.n,
+      href: firmHref(f),
+      location: isDomestic ? f.city : (f.country + ' ' + f.city),
+      s: f.s,
+      v: f.v,
+      hasS: f.s > 0,
+      hasV: f.v > 0,
+      cats: f.cats || [],
+      photoUrl: f.photoUrl || null,
+      noPhoto: !f.photoUrl,
+      slotId: f.slotId,
+      favClass: 'fav-btn' + (favSet.has(f.n) ? ' active' : ''),
+      favFill: favSet.has(f.n) ? 'currentColor' : 'none',
+      toggleFav: (e) => { e.preventDefault(); this._toggleFav(f.n); },
+    }));
+
+    return {
+      kpis: { totalFirms, totalInterns },
+      isFavoritesView: this.state.favoritesOnly,
+      isDefaultView: !this.state.favoritesOnly,
+      pageTitle: this.state.favoritesOnly ? '我的收藏列表' : '合作建築師事務所',
+      domesticTabClass: 'tab-btn' + (isDomestic ? ' active' : ''),
+      intlTabClass: 'tab-btn' + (!isDomestic ? ' active' : ''),
+      selectDomestic: () => this.setState({ activeTab: 'domestic', regionFilter: '', visibleCount: 12 }),
+      selectIntl: () => this.setState({ activeTab: 'intl', regionFilter: '', visibleCount: 12 }),
+      searchQuery: this.state.searchQuery,
+      onSearchInput: (e) => this.setState({ searchQuery: e.target.value, visibleCount: 12 }),
+      regionFilter: this.state.regionFilter,
+      regionOptions,
+      onRegionChange: (e) => this.setState({ regionFilter: e.target.value, visibleCount: 12 }),
+      clearFilters: () => this.setState({ searchQuery: '', regionFilter: '', visibleCount: 12 }),
+      navSearchDraft: this.state.navSearchDraft,
+      onNavSearchInput: (e) => this.setState({ navSearchDraft: e.target.value }),
+      onNavSearchKeyDown: (e) => { if (e.key === 'Enter') this._submitNavFirmSearch(); },
+      expandNavSearch: () => this._setNavSearchExpanded(true),
+      collapseNavSearch: () => this._setNavSearchExpanded(false),
+      visibleFirms,
+      hasMore: filtered.length > this.state.visibleCount,
+      showMore: () => this.setState({ visibleCount: this.state.visibleCount + 12 }),
+      noResults: visibleFirms.length === 0,
+    };
+  }
+}
+
+</script>
+</body>
+</html>

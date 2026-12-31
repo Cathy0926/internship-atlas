@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>OOIIO｜成大建築教學實務線上平台</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="_ds/classical-8e458fbe-e0fd-44de-9e10-7fdc3a119c17/styles.css">
+  <script src="_ds/classical-8e458fbe-e0fd-44de-9e10-7fdc3a119c17/_ds_bundle.js"></script>
+  <script src="theme-toggle.js"></script>
+  <script src="./image-slot.js"></script>
+  <style>
+    body { margin: 0; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 var(--space-6) var(--space-8); }
+    .stat-num { font-family: var(--font-heading); font-weight: 400; font-size: 40px; line-height: 1; color: var(--color-accent-700); }
+    .tabbtn { background: none; border: none; font-family: var(--font-heading); font-weight: var(--font-heading-weight); font-size: 16px; padding: var(--space-2) 0; cursor: pointer; color: color-mix(in srgb, var(--color-text) 55%, transparent); border-bottom: 2px solid transparent; }
+    .tabbtn.active { color: var(--color-text); border-bottom-color: var(--color-accent); }
+    /* 雷達圖卡片：左欄保留足夠寬度，手機改上下排列 */
+    .radar-layout { display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+    .radar-layout svg { display: block; }
+    .radar-layout > div:first-child { padding-top: 28px; }
+    .radar-layout > div:first-child > .card-kicker { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+    @media (max-width: 700px) { .radar-layout { grid-template-columns: minmax(0, 1fr); } .radar-layout > div:first-child { padding-top: 4px; } }
+    .radar-axis-label { font-family: var(--font-body); font-size: 11px; line-height: 1.8; fill: color-mix(in srgb, var(--color-text) 65%, transparent); }
+    .glass-bed { background: var(--color-bg); border: 1px solid var(--color-divider); border-radius: var(--radius-md); padding: var(--space-6); }
+    .glass-card { position: relative; overflow: hidden; background: var(--color-bg); border: 1px solid var(--color-divider); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
+    .glass-card::before { content: none; }
+    @keyframes glass-sheen { 0%, 15% { transform: translateX(-60%) rotate(8deg); } 55%, 100% { transform: translateX(340%) rotate(8deg); } }
+    #nav-search-label { width: 56px !important; height:36px; overflow:hidden; transition:width 0.4s cubic-bezier(0.16,1,0.3,1); border:1px solid var(--color-divider); border-radius:999px; }
+    #nav-search-label.search-expanded { width: 230px !important; border-color: var(--color-accent); }
+    .radar-fig { transform-box: fill-box; transform-origin: center; }
+    .radar-fig.radar-in-view { animation: radar-pulse 3.6s ease-in-out 3.4s infinite; }
+    @keyframes radar-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+    .radar-poly { transform-box: view-box; transform-origin: 150px 130px; stroke: var(--color-accent); stroke-width: 2.5; transform: scale(0.15); opacity: 0; }
+    .radar-poly.radar-in-view { animation: radar-radiate 3.4s cubic-bezier(.22,1,.36,1) forwards; }
+    @keyframes radar-radiate { 0% { transform: scale(0.15); opacity: 0; } 65% { transform: scale(1.14); opacity: 1; } 85% { transform: scale(0.95); } 100% { transform: scale(1); opacity: 1; } }
+    .radar-ping { transform-box: view-box; transform-origin: 150px 130px; fill: none; stroke: var(--color-accent); stroke-width: 2.5; transform: scale(0.15); opacity: 0; }
+    .radar-ping.radar-in-view { animation: radar-ping 3.4s cubic-bezier(.22,1,.36,1) forwards; }
+    @keyframes radar-ping { 0% { transform: scale(0.15); opacity: 0.9; } 100% { transform: scale(1.9); opacity: 0; } }
+  </style>
+</helmet>
+
+<nav class="nav">
+  <a href="實習地圖.dc.html?skipIntro=1" class="nav-brand" style="display:flex; align-items:center; gap:8px; text-decoration:none; color:inherit;"><img src="assets/ncku-logo.png" alt="國立成功大學校徽" style="height:26px; width:26px; object-fit:contain;">成大建築教學實務線上平台</a>
+  <a href="實習地圖.dc.html?skipIntro=1">首頁</a>
+  <a href="事務所列表.dc.html">合作事務所</a>
+  <a href="事務所列表.dc.html?favorites=1">收藏列表</a>
+  <label class="nav-search" id="nav-search-label" style="display:flex; align-items:center; flex-shrink:0; background:var(--color-bg);">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin:0 auto; opacity:0.65;"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+    <input type="text" placeholder="搜尋想去的事務所" style="border:none; outline:none; background:none; font-family:var(--font-body); font-size:13px; color:var(--color-text); width:100%; padding:0 14px 0 8px; flex:1; min-width:0;"
+      onFocus="{{ expandSearch }}"
+      onBlur="{{ collapseSearch }}">
+  </label>
+  <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切換深色模式">
+    <span class="theme-toggle-core"></span>
+    <span class="theme-moon-bite"></span>
+    <svg class="theme-sun" viewBox="0 0 24 24">
+      <circle class="theme-sun-core" cx="12" cy="12" r="4"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </button>
+  <button type="button" class="nav-icon-circle" aria-label="使用者">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"></path><circle cx="12" cy="7" r="4"></circle></svg>
+  </button>
+</nav>
+
+<div class="wrap">
+
+  <p style="font-size:13px; margin: var(--space-4) 0 var(--space-6); opacity:0.75;">
+    <a href="實習地圖.dc.html?skipIntro=1">首頁</a> / <a href="事務所列表.dc.html#intl">合作事務所</a> / <span>OOIIO Arquitectura</span>
+  </p>
+
+  <div style="display:grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); align-items:start;">
+    <div class="plate" style="aspect-ratio:4/3;">
+      <image-slot id="firm-photo-ooiio" shape="rect" src="https://ooiio.com/wp-content/uploads/2024/05/Casa-Villafranca-OOIIO-Arquitectos-Madrid.jpg" placeholder="OOIIO Arquitectura 照片"></image-slot>
+    </div>
+
+    <div>
+      <h1 style="font-size:38px; margin-bottom: var(--space-2);">OOIIO Arquitectura</h1>
+      <p class="text-muted" style="font-size:15px; margin-bottom: var(--space-4);">建築師事務所 · Madrid, Spain</p>
+
+      <div style="display:flex; gap: var(--space-2); align-items:center; margin-bottom: var(--space-4);">
+        <input type="number" class="input" style="width:64px; text-align:center;" value="1" min="1" aria-label="數量">
+        <button type="button" class="btn btn-primary">加入收藏清單</button>
+      </div>
+
+      <p style="font-size:13px; margin-bottom: var(--space-4); display:flex; gap:8px; flex-wrap:wrap;">
+        <span class="tag tag-outline" style="white-space:nowrap;">提供學期實習</span>
+        <span class="tag tag-outline" style="white-space:nowrap;">提供寒暑假實習</span>
+      </p>
+
+      <hr class="hr">
+
+      <table class="table" style="margin-top: var(--space-3);">
+        <tbody>
+          <tr><td style="width:110px; font-family:var(--font-heading); font-weight:var(--font-heading-weight);">地址</td><td>P.º de San Illán, 47, 28019 Madrid, Spain</td></tr>
+          <tr><td style="font-family:var(--font-heading); font-weight:var(--font-heading-weight);">地區</td><td>Madrid · Spain</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <hr class="hr" style="margin-top: var(--space-8);">
+
+  <h2 style="font-size:26px; margin-bottom: var(--space-3);">事務所介紹</h2>
+  <p style="line-height:1.9; margin-bottom: var(--space-8);">OOIIO Arquitectura 位於西班牙馬德里，設計方法強調實驗性思考與跨文化溝通，長期與成大建築系合作接待實習生。＊ 本段為初版簡介，待事務所提供正式介紹文字後更新。</p>
+
+  <h2 style="font-size:26px; margin-bottom: var(--space-1);">實習概況</h2>
+  <p class="text-muted" style="font-size:12px; margin-bottom: var(--space-6);">＊ 以下數據取自校方實習資料庫，將隨學期回報持續更新</p>
+
+  <div class="glass-bed" style="margin-bottom: var(--space-8);">
+    <div style="display:grid; grid-template-columns: repeat(3,1fr); gap: var(--space-4);">
+      <div class="glass-card" style="padding: var(--space-4);">
+        <div class="stat-num"><b>10</b></div>
+        <div class="text-muted" style="font-size:12px; letter-spacing:0.04em;">學期實習生人數</div>
+      </div>
+      <div class="glass-card" style="padding: var(--space-4);">
+        <div class="stat-num"><b>4</b></div>
+        <div class="text-muted" style="font-size:12px; letter-spacing:0.04em;">寒暑假實習生人數</div>
+      </div>
+      <div class="glass-card" style="padding: var(--space-4);">
+        <div class="card-kicker">實習人次排名</div>
+        <p class="card-body">馬德里地區累計接待實習生人數最多的事務所之一。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="glass-card" style="margin-bottom: var(--space-8); padding: var(--space-5, 23px);">
+    <div class="radar-layout">
+      <div>
+        <div class="card-kicker" style="text-align: center">事務所類型雷達圖（示意）</div>
+        <svg viewBox="-46 -34 392 334" width="100%" height="auto" style="max-width:300px; margin:0 auto;">
+          <g class="radar-fig">
+            <polygon points="150,20 260,95 218,220 82,220 40,95" fill="none" stroke="var(--color-divider)" stroke-width="1"></polygon>
+            <polygon points="150,60 208,105 184,180 116,180 92,105" fill="none" stroke="var(--color-divider)" stroke-width="1"></polygon>
+            <line x1="150" y1="130" x2="150" y2="20" stroke="var(--color-divider)" stroke-width="1"></line>
+            <line x1="150" y1="130" x2="260" y2="95" stroke="var(--color-divider)" stroke-width="1"></line>
+            <line x1="150" y1="130" x2="218" y2="220" stroke="var(--color-divider)" stroke-width="1"></line>
+            <line x1="150" y1="130" x2="82" y2="220" stroke="var(--color-divider)" stroke-width="1"></line>
+            <line x1="150" y1="130" x2="40" y2="95" stroke="var(--color-divider)" stroke-width="1"></line>
+            <polygon class="radar-ping" points="150,36 244,95 204,212 96,212 56,95"></polygon>
+            <polygon class="radar-poly" points="150,36 244,95 204,212 96,212 56,95" fill="var(--color-accent-200)" fill-opacity="0.5"></polygon>
+            <text class="radar-axis-label" x="150" y="12" text-anchor="middle">設計導向</text>
+            <text class="radar-axis-label" x="272" y="95" text-anchor="start">工地實務</text>
+            <text class="radar-axis-label" x="222" y="240" text-anchor="middle">業師制度</text>
+            <text class="radar-axis-label" x="78" y="240" text-anchor="middle">團隊氛圍</text>
+            <text class="radar-axis-label" x="28" y="95" text-anchor="end">成長空間</text>
+          </g>
+        </svg>
+      </div><div style="line-height: 1.8; padding: 4px 4px 4px 8px;">
+        <div class="card-kicker" style="margin-bottom: var(--space-2);">事務所看重的特質</div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom: var(--space-6);">
+          <span class="tag tag-accent">實驗性思考</span>
+          <span class="tag tag-accent">英語溝通能力</span>
+          <span class="tag tag-accent">跨文化適應力</span>
+          <span class="tag tag-accent">自主學習</span>
+        </div>
+        <div class="card-kicker" style="margin-bottom: var(--space-2);">常用軟體</div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom: var(--space-6);">
+          <span class="tag tag-outline">Rhino</span>
+          <span class="tag tag-outline">Grasshopper</span>
+          <span class="tag tag-outline" style="white-space:nowrap;">Adobe Illustrator</span>
+        </div>
+        <div class="card-kicker" style="margin-bottom: var(--space-2);">實習生工作內容</div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <span class="tag tag-outline">概念設計提案</span>
+          <span class="tag tag-outline">參數化建模</span>
+          <span class="tag tag-outline">模型製作</span>
+        </div>
+        <p class="text-muted" style="font-size: 11px; margin-top: var(--space-5); line-height: 1.7;">＊ 依歷屆實習生回報彙整，僅供參考</p>
+      </div>
+    </div>
+  </div>
+
+  <hr class="hr" style="margin-bottom: var(--space-4);">
+
+  <div style="display:flex; gap: var(--space-6); border-bottom:1px solid var(--color-divider);">
+    <button type="button" class="{{ suppTabClass }}" onClick="{{ scrollToSupp }}">補充資訊</button>
+    <button type="button" class="{{ reviewsTabClass }}" onClick="{{ scrollToReviews }}">學生評價（0）</button>
+  </div>
+
+  <h3 id="supp-info" style="margin-top: var(--space-6); scroll-margin-top: 16px;">補充資訊</h3>
+  <table class="table" style="max-width:640px;">
+    <tbody>
+      <tr><td style="width:160px; font-family:var(--font-heading); font-weight:var(--font-heading-weight);">地區</td><td>Madrid · Spain</td></tr>
+      <tr><td style="font-family:var(--font-heading); font-weight:var(--font-heading-weight);">公司類型</td><td>建築師事務所</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="student-reviews" style="margin-top: var(--space-8); scroll-margin-top: 16px;">學生評價</h3>
+  <div style="display:grid; gap: var(--space-3); max-width:720px; margin-bottom: var(--space-8);">
+    <div class="card">
+      <div class="card-kicker">學生回饋</div>
+      <p class="card-body">尚無回饋資料。</p>
+    </div>
+  </div>
+
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { activeTab: 'supp' };
+
+  componentDidMount() {
+    const themeBtn = document.getElementById('theme-toggle');
+    if (themeBtn && !themeBtn._nckuThemeWired) {
+      themeBtn._nckuThemeWired = true;
+      themeBtn.addEventListener('click', () => { if (window.toggleNckuTheme) window.toggleNckuTheme(); });
+    }
+    const root = document.querySelectorAll('.radar-fig, .radar-poly, .radar-ping');
+    if (!root.length) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.remove('radar-in-view');
+            void entry.target.getBoundingClientRect();
+            requestAnimationFrame(() => {
+              entry.target.classList.add('radar-in-view');
+            });
+          } else {
+            entry.target.classList.remove('radar-in-view');
+          }
+        });
+      },
+      { threshold: 0.4 }
+    );
+    root.forEach((el) => io.observe(el));
+  }
+
+  _scrollToId(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.pageYOffset - 16;
+    window.scrollTo({ top, behavior: 'smooth' });
+  }
+
+  _selectTab(tab, id) {
+    this.setState({ activeTab: tab });
+    this._scrollToId(id);
+  }
+
+  _setSearchExpanded(expanded) {
+    const label = document.getElementById('nav-search-label');
+    if (label) label.classList.toggle('search-expanded', expanded);
+  }
+
+  renderVals() {
+    return {
+      expandSearch: () => this._setSearchExpanded(true),
+      collapseSearch: () => this._setSearchExpanded(false),
+      suppTabClass: 'tabbtn' + (this.state.activeTab === 'supp' ? ' active' : ''),
+      reviewsTabClass: 'tabbtn' + (this.state.activeTab === 'reviews' ? ' active' : ''),
+      scrollToSupp: () => this._selectTab('supp', 'supp-info'),
+      scrollToReviews: () => this._selectTab('reviews', 'student-reviews'),
+    };
+  }
+}
+
+</script>
+</body>
+</html>

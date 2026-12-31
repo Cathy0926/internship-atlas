@@ -1,0 +1,2342 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>成大建築教學實務線上平台</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ext-resource-dependency" content="assets/panji-cover.png" data-resource-id="panjiCover" />
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="_ds/classical-8e458fbe-e0fd-44de-9e10-7fdc3a119c17/styles.css">
+  <script src="_ds/classical-8e458fbe-e0fd-44de-9e10-7fdc3a119c17/_ds_bundle.js"></script>
+  <script src="theme-toggle.js"></script>
+  <script src="./map-network.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <style>
+    body { margin: 0; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 var(--space-6) var(--space-8); }
+    #firm-map { width: 100%; height: 560px; border: 1px solid var(--color-divider); border-radius: var(--radius-md); }
+
+    .leaflet-popup-content-wrapper { border-radius: var(--radius-sm); font-family: var(--font-body); }
+    .popup-firm-name { font-family: var(--font-heading); font-weight: var(--font-heading-weight); font-size: 14px; color: var(--color-accent-700); margin-bottom: 2px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: var(--space-3); margin: var(--space-6) 0 var(--space-8); }
+    /* Organic clustered word-cloud: words of mixed size/weight/color sit
+       flush together at slight alternating rotations (à la a classic
+       tag-cloud poster), rather than reading as a flat left-aligned list. */
+    .wordcloud { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 1px 8px; padding: var(--space-2); min-height: 220px; }
+    .wordcloud span { font-family: var(--font-heading); font-weight: var(--font-heading-weight); line-height: 1; display: inline-block; white-space: nowrap; }
+    /* Poster-style dynamic cloud: words carry a drop shadow (like the
+       reference image) and animate in with a staggered pop + gentle
+       rotation once scrolled into view; the single dominant word keeps
+       a slow living "breathe" pulse afterward. */
+    .wordcloud-dynamic span {
+      text-shadow: 0 2px 5px rgba(0,0,0,0.16);
+      opacity: 0;
+      transform: scale(0.55) rotate(var(--r, 0deg));
+      transition: opacity 0.65s ease, transform 0.65s cubic-bezier(.34,1.56,.64,1);
+    }
+    .wordcloud-dynamic.cloud-in-view span {
+      opacity: 1;
+      transform: scale(1) rotate(var(--r, 0deg));
+    }
+    .wordcloud span { position: relative; }
+    .wordcloud-dynamic.cloud-in-view span:hover {
+      transform: scale(1.4) rotate(var(--r, 0deg));
+      transition: transform 0.25s cubic-bezier(.34,1.56,.64,1);
+      z-index: 5;
+      cursor: default;
+    }
+    .donut-seg { transition: stroke-width 0.2s ease, filter 0.2s ease; cursor: pointer; }
+    .donut-seg:hover { stroke-width: 27; filter: brightness(1.08); }
+    @keyframes cloud-breathe {
+      0%, 100% { transform: scale(1) rotate(var(--r, 0deg)); }
+      50% { transform: scale(1.05) rotate(var(--r, 0deg)); }
+    }
+    .quote-tag { cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+    .quote-tag:hover { background: var(--color-accent-100); }
+    .kpi-num { font-family: var(--font-heading); font-weight: 400; font-size: 32px; line-height: 1; color: var(--color-accent-700); }
+    /* Slot-machine odometer digits — each digit gets its own vertical reel
+       of 0-9 that scrolls to land on the target, like a PPT "digit roll"
+       counter, instead of the number just ticking up as plain text. */
+    .kpi-num.kpi-odometer { display: inline-flex; }
+    /* Cells are 1.4em tall (not 1em) so old-style figures' descenders don't
+       bleed into the next digit; the extra height below keeps them clear of the label. */
+    .kpi-digit-col { display: inline-block; overflow: hidden; height: 1.4em; margin: -0.2em 0 0; width: 0.6em; text-align: center; }
+    .kpi-digit-strip { display: flex; flex-direction: column; transform: translateY(0); transition: transform 1.1s cubic-bezier(.16,.85,.25,1); }
+    .kpi-digit-strip > span { height: 1.4em; line-height: 1.4; display: block; }
+    .kpi-static-char { display: inline-block; }
+    .bar-row { display: block; text-decoration: none; color: inherit; margin-bottom: var(--space-2); scroll-margin-top: 16px; }
+    .bar-row:hover .bar-label span:first-child { color: var(--color-accent-700); }
+    .bar-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 3px; }
+    .firm-chip { scroll-margin-top: 16px; }
+    @keyframes city-highlight {
+      0% { box-shadow: 0 0 0 3px var(--color-accent); }
+      100% { box-shadow: 0 0 0 0 transparent; }
+    }
+    .firm-chip:target { animation: city-highlight 1.6s ease-out; }
+    /* Bars (實習熱門統計 + 實習日誌): stripes drift and a soft highlight sweeps
+       along the fill. Only transforms loop (cheap), and only while the block
+       is on screen (.bars-live, toggled in _initSkiperScroll).
+       --bar-glow / --bar-shine set how strong the halo and highlight are. */
+    :root { --bar-flow: 1.6s; --bar-sheen: 2.8s; --bar-glow: 0.22; --bar-shine: 0.55; }
+    .bar-track { height: 6px; background: var(--color-neutral-200); border-radius: 3px; }
+    .bar-fill {
+      height: 100%; width: 0%; border-radius: 3px;
+      position: relative; overflow: hidden;
+      background: linear-gradient(90deg, var(--color-accent-700), var(--color-accent) 55%, #c4314a);
+      box-shadow: 0 0 7px rgba(200,45,72,var(--bar-glow));
+      transition: width 1.3s cubic-bezier(.16,.85,.25,1);
+    }
+    .bar-fill::before {
+      content: ''; position: absolute; top: 0; bottom: 0; right: 0; left: -28.284px;
+      /* 20px stripe period at 135deg repeats every 28.284px horizontally */
+      background: repeating-linear-gradient(135deg, rgba(255,255,255,0.26) 0 10px, transparent 10px 20px);
+      animation: bar-flow var(--bar-flow) linear infinite paused;
+    }
+    .bar-fill::after {
+      content: ''; position: absolute; inset: 0; opacity: var(--bar-shine);
+      background: linear-gradient(90deg, transparent 30%, rgba(255,214,220,0.55) 58%, rgba(255,255,255,0.95) 68%, transparent 74%);
+      transform: translateX(-80%);
+      animation: bar-sheen var(--bar-sheen) cubic-bezier(.45,.05,.55,.95) calc(1.1s + var(--bar-i, 0) * 0.16s) infinite paused;
+    }
+    .bars-live .bar-fill::before, .bars-live .bar-fill::after { animation-play-state: running; }
+    /* 統計 bars get their width from _growBars; 實習日誌 bars are static, so grow them here. */
+    .skiper-reveal-card.in-view .bar-fill { animation: bar-grow 1.3s cubic-bezier(.16,.85,.25,1) calc(0.25s + var(--bar-i, 0) * 0.12s) backwards; }
+    a.bar-row:nth-of-type(2), div.bar-row:nth-of-type(4) { --bar-i: 1; }
+    a.bar-row:nth-of-type(3), div.bar-row:nth-of-type(5) { --bar-i: 2; }
+    a.bar-row:nth-of-type(4), div.bar-row:nth-of-type(6) { --bar-i: 3; }
+    a.bar-row:nth-of-type(5), div.bar-row:nth-of-type(7) { --bar-i: 4; }
+    a.bar-row:nth-of-type(6) { --bar-i: 5; }
+    a.bar-row:nth-of-type(7) { --bar-i: 6; }
+    a.bar-row:nth-of-type(8) { --bar-i: 7; }
+    a.bar-row:nth-of-type(9) { --bar-i: 8; }
+    a.bar-row:nth-of-type(10) { --bar-i: 9; }
+    @keyframes bar-grow { from { width: 0; } }
+    @keyframes bar-flow { to { transform: translateX(28.284px); } }
+    @keyframes bar-sheen { 0% { transform: translateX(-80%); } 70%, 100% { transform: translateX(80%); } }
+    @media (prefers-reduced-motion: reduce) {
+      .bar-fill, .bar-fill::before, .bar-fill::after { animation: none !important; }
+    }
+    .firm-chip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--space-3); }
+    .firm-chip { display:block; text-decoration:none; color:inherit; border: 1px solid var(--color-divider); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); transition: border-color .12s; }
+    .firm-chip:hover { border-color: var(--color-accent); }
+    .firm-chip:hover .firm-chip-name { color: var(--color-accent-700); }
+    .firm-chip-name { font-family: var(--font-heading); font-weight: var(--font-heading-weight); font-size: 14px; line-height: 1.25; margin-bottom: 4px; }
+    .firm-chip-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; margin-bottom: 6px; }
+    .firm-chip-bar { height: 4px; background: var(--color-neutral-200); border-radius: 2px; overflow: hidden; }
+    .firm-chip-bar-fill { height: 100%; background: var(--color-accent); border-radius: 2px; }
+    .city-group { margin-bottom: var(--space-8); }
+    .city-group-head { display: flex; align-items: baseline; gap: var(--space-3); margin-bottom: var(--space-3); flex-wrap: wrap; }
+    @keyframes ncku-glow {
+      0%, 100% { box-shadow: 0 0 0 2px #a31f34, 0 0 4px 2px rgba(163,31,52,0.5); }
+      50% { box-shadow: 0 0 0 2px #a31f34, 0 0 16px 8px rgba(163,31,52,0.75); }
+    }
+
+    /* Welcome intro: covers the page, holds the title, then splits left/
+       right off-screen to reveal the map underneath. Runs once per load. */
+    #intro-curtain {
+      position: fixed; inset: 0; z-index: 5000;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--color-bg);
+      pointer-events: none;
+    }
+    #intro-curtain .intro-half {
+      position: absolute; top: 0; bottom: 0; width: 50%;
+      background: var(--color-bg);
+      display: flex; align-items: center;
+      transition: transform 1.1s cubic-bezier(.65,0,.35,1), opacity 1.1s ease;
+    }
+    #intro-curtain .intro-left { left: 0; justify-content: flex-end; }
+    #intro-curtain .intro-right { right: 0; justify-content: flex-start; }
+    #intro-curtain.intro-exit .intro-left { transform: translateX(-100%); opacity: 0; }
+    #intro-curtain.intro-exit .intro-right { transform: translateX(100%); opacity: 0; }
+    #intro-curtain .intro-title {
+      font-family: var(--font-heading); font-weight: var(--font-heading-weight);
+      font-size: 42px; color: var(--color-text);
+      white-space: nowrap;
+      display: flex;
+    }
+    #intro-curtain .intro-char {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(24px);
+      animation: intro-char-in 0.6s cubic-bezier(.2,.8,.2,1) forwards;
+    }
+    #intro-curtain.intro-exit .intro-char { animation: none; opacity: 1; transform: none; }
+    @keyframes intro-char-in {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    #intro-curtain.intro-hidden { display: none; }
+    html.scroll-locked, html.scroll-locked body { overflow: hidden !important; height: 100vh; }
+
+    /* Full-viewport hero map with the title/description overlaid top-left.
+       Starts faded + slightly scaled down; crossfades in as the intro
+       curtain splits away, so the handoff reads as one continuous motion
+       rather than a hard cut. */
+    #firm-map-hero-wrap {
+      position: relative; width: 100%;
+      opacity: 0; transform: scale(1.03);
+      transition: opacity 1.3s ease, transform 1.3s cubic-bezier(.2,.8,.2,1);
+    }
+    #firm-map-hero-wrap.map-revealed { opacity: 1; transform: scale(1); }
+    #firm-map { width: 100%; height: calc(100vh - var(--nav-h, 84px)); border: none; border-radius: 0; }
+    #firm-map .base-tiles { filter: grayscale(1) contrast(0.75) brightness(1.15); }
+    /* Push Leaflet's own +/- zoom control down so it sits below our
+       "聚焦台灣 / 回到世界地圖" button row instead of overlapping it. */
+    #firm-map .leaflet-top.leaflet-right { top: calc(var(--nav-h, 84px) + var(--space-6) + 40px); }
+    .map-overlay-heading {
+      position: absolute; top: var(--nav-h, 84px); left: var(--space-6); z-index: 900;
+      max-width: 520px;
+      padding: var(--space-2) 0;
+    }
+    .map-overlay-heading h1, .map-overlay-heading p {
+      text-shadow: 0 1px 3px rgba(255,255,255,0.9), 0 2px 10px rgba(255,255,255,0.7);
+    }
+    /* Skiper29-style smooth section reveal: sections ease in with a soft
+       scale + blur settle rather than popping in, as each scrolls into view. */
+    .section-reveal {
+      opacity: 0; transform: translateY(28px) scale(0.97); filter: blur(6px);
+      transition: opacity .9s cubic-bezier(.16,1,.3,1), transform .9s cubic-bezier(.16,1,.3,1), filter .9s cubic-bezier(.16,1,.3,1);
+    }
+    .section-reveal.in-view { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    .year-tab {
+      border: 1px solid var(--color-divider); background: var(--color-bg); color: var(--color-text);
+      font-family: var(--font-heading); font-weight: var(--font-heading-weight); font-size: 13px;
+      padding: 6px 16px; border-radius: 999px; cursor: pointer; transition: all .2s ease; white-space: nowrap;
+    }
+    .year-tab:hover { border-color: var(--color-accent-600); }
+    .year-tab.active { background: var(--color-accent-700); border-color: var(--color-accent-700); color: #fff; }
+    .bar-row-active { background: color-mix(in srgb, var(--color-accent-700) 8%, transparent); border-radius: var(--radius-sm); }
+    .shimmer-text {
+      background: linear-gradient(100deg, var(--color-accent-700) 30%, var(--color-accent-300) 50%, var(--color-accent-700) 70%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shimmer 3s linear infinite;
+    }
+    @keyframes shimmer { to { background-position: -200% center; } }
+
+    /* Skiper31-style char fan-in: each letter of the hero title starts
+       displaced sideways (by its distance from the title's center) with a
+       slight rotate, and converges into place on reveal. */
+    .atlas-char {
+      display: inline-block;
+      transform: translateX(var(--dx, 0px)) rotateX(var(--rx, 0deg));
+      opacity: 0;
+      transition: transform 1.8s cubic-bezier(.16,1,.3,1), opacity 1.8s ease;
+    }
+    .atlas-char.atlas-in { transform: translateX(0) rotateX(0deg); opacity: 1; }
+    #nav-search-label { width: 56px !important; height:36px; overflow:hidden; transition:width 0.4s cubic-bezier(0.16,1,0.3,1); border:1px solid var(--color-divider); border-radius:999px; }
+    #nav-search-label.search-expanded { width: 230px !important; border-color: var(--color-accent); }
+  </style>
+</helmet>
+
+<div id="intro-curtain">
+  <div class="intro-half intro-left"><span class="intro-title" id="intro-title-left"></span></div>
+  <div class="intro-half intro-right"><span class="intro-title" id="intro-title-right"></span></div>
+</div>
+
+<template id="__bundler_thumbnail" data-bg-color="#fafafa">
+  <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+    <rect width="1200" height="800" fill="#fafafa"></rect>
+  </svg>
+</template>
+
+<nav class="nav" id="site-nav" style="position:fixed; top:0; left:0; right:0; z-index:2000; background:var(--color-bg);">
+  <a href="實習地圖.dc.html" class="nav-brand" style="display:flex; align-items:center; gap:8px; text-decoration:none; color:inherit;"><img src="assets/ncku-logo.png" alt="國立成功大學校徽" style="height:26px; width:26px; object-fit:contain;">成大建築教學實務線上平台</a>
+  <a href="實習地圖.dc.html" aria-current="page">首頁</a>
+  <a href="事務所列表.dc.html">合作事務所</a>
+  <a href="事務所列表.dc.html?favorites=1">收藏列表</a>
+  <label class="nav-search" id="nav-search-label" style="display:flex; align-items:center; flex-shrink:0; background:var(--color-bg);">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin:0 auto; opacity:0.65;"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+    <input type="text" placeholder="搜尋想去的事務所" value="{{ searchDraft }}" onInput="{{ onSearchInput }}" onKeyDown="{{ onSearchKeyDown }}" style="border:none; outline:none; background:none; font-family:var(--font-body); font-size:13px; color:var(--color-text); width:100%; padding:0 14px 0 8px; flex:1; min-width:0;" onFocus="{{ expandSearch }}" onBlur="{{ collapseSearch }}">
+  </label>
+  <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切換深色模式">
+    <span class="theme-toggle-core"></span>
+    <span class="theme-moon-bite"></span>
+    <svg class="theme-sun" viewBox="0 0 24 24">
+      <circle class="theme-sun-core" cx="12" cy="12" r="4"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </button>
+  <button type="button" class="nav-icon-circle" aria-label="使用者">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"></path><circle cx="12" cy="7" r="4"></circle></svg>
+  </button>
+</nav>
+
+<div id="hero-section" style="min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding: var(--nav-h, 84px) var(--space-6) var(--space-8); text-align:center; background: var(--color-bg); box-sizing:border-box;">
+  <div style="font-family:var(--font-heading); font-size:13px; letter-spacing:0.16em; color: var(--color-accent-700); margin-bottom: var(--space-3);"><b>Department of Architecture,NCKU</b></div>
+  <h1 id="atlas-title" style="font-family: Playfair Display; font-size: 56px; margin: 0 0 var(--space-3); line-height:1.1; perspective:500px;"></h1>
+  <p style="font-size:17px; color: var(--color-text); opacity:0.75; max-width:640px; margin:0 auto var(--space-8);">從台南出發，看見成大建築系學生走向世界的軌跡</p>
+  <div style="display:grid; grid-auto-flow:column; gap: var(--space-8); justify-content:center;" id="hero-kpi-grid">
+    <div>
+      <div class="kpi-num" data-kpi-target="{{ kpis.totalInterns }}">0</div>
+      <div class="text-muted" style="font-size:12px;">累積實習人次</div>
+    </div>
+    <div>
+      <div class="kpi-num" data-kpi-target="{{ kpis.totalFirms }}">0</div>
+      <div class="text-muted" style="font-size:12px;">合作事務所</div>
+    </div>
+    <div>
+      <div class="kpi-num" data-kpi-target="{{ kpis.totalCountries }}">0</div>
+      <div class="text-muted" style="font-size:12px;">國家／地區</div>
+    </div>
+    <div>
+      <div class="kpi-num" data-kpi-target="{{ kpis.totalCities }}">0</div>
+      <div class="text-muted" style="font-size:12px;">城市</div>
+    </div>
+  </div>
+
+  <div id="hold-enter-wrap" style="margin-top: var(--space-8); opacity:0; transition:opacity .6s ease;">
+    <button type="button" id="hold-enter-btn" aria-label="按住進入實習地圖" style="position:relative; width:72px; height:72px; border-radius:50%; border:none; background:none; cursor:pointer; padding:0;">
+      <svg width="72" height="72" viewBox="0 0 72 72" style="position:absolute; top:0; left:0; transform:rotate(-90deg);">
+        <circle cx="36" cy="36" r="31" fill="none" stroke="var(--color-divider)" stroke-width="2"></circle>
+        <circle id="hold-ring" cx="36" cy="36" r="31" fill="none" stroke="var(--color-accent-700)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="194.8" stroke-dashoffset="194.8"></circle>
+      </svg>
+      <span id="hold-icon" style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:22px; color:var(--color-accent-700); transition:transform .2s ease;">↓</span>
+    </button>
+    <div style="font-size:11px; color:var(--color-text); opacity:0.6; margin-top: var(--space-2); letter-spacing:0.06em;">按住進入地圖</div>
+  </div>
+</div>
+
+<div id="firm-map-hero-wrap" style="background: var(--color-bg); box-sizing: border-box;">
+  <div id="firm-map"></div>
+  <div class="map-overlay-heading">
+    <h1 style="font-size: 30px; margin: 0 0 var(--space-2); font-family: Playfair Display">實習地圖 Internship map</h1>
+    <p style="opacity: 0.85; margin: 0; font-size: 16px; line-height: 1.6; max-width: 520px; color: var(--color-neutral-900)">以<font color="#a32135" style="color: var(--color-neutral-900)">本校</font>為核心串聯本系學生曾赴實習城市。<br>點擊<b style="color: rgb(163, 31, 52);"><u>紅色圓點</u></b>即可查看該城市事務所實習資訊。</p>
+  </div>
+  <div id="map-zoom-hint" style="position:absolute; top:calc(var(--nav-h, 84px) + var(--space-6) + 52px); right:12px; background:color-mix(in srgb, var(--color-text) 78%, transparent); color:#fff; font-size:12px; padding:4px 10px; border-radius:var(--radius-sm); pointer-events:none; z-index:1000; opacity:0; transition:opacity .15s;">按住 Ctrl 並滾動以縮放地圖</div>
+  <div style="position:absolute; top: var(--nav-h, 84px); right:12px; z-index:1000; display:flex; gap:6px;">
+    <button type="button" class="btn btn-secondary" style="font-size:12px; padding:6px 12px; background:#fff;" onClick="{{ focusTaiwan }}">聚焦台灣</button>
+    <button type="button" class="btn btn-ghost" style="font-size:12px; padding:6px 12px; background:#fff;" onClick="{{ focusWorld }}">回到世界地圖</button>
+  </div>
+  <div id="geocode-status" style="position:absolute; bottom:12px; left:12px; background:color-mix(in srgb, var(--color-text) 78%, transparent); color:#fff; font-size:11px; padding:3px 9px; border-radius:var(--radius-sm); pointer-events:none; z-index:1000;"></div>
+</div>
+
+<div class="wrap">
+  
+
+  <div class="section-reveal" style="position:relative; padding: 90px 0 var(--space-8); overflow:hidden;">
+    
+    <div style="position:relative; display:grid; grid-template-columns:1.6fr 1fr; gap: var(--space-8); align-items:end; margin-bottom: var(--space-6);">
+      <div style="position: relative">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom: var(--space-4);">
+          <span class="tag tag-accent" style="letter-spacing:0.08em;">TOP 10</span>
+          <span style="display:flex; gap:5px;">
+            <span style="width:8px;height:8px;border-radius:50%;background:var(--color-accent-700);"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:var(--color-accent-300);"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:var(--color-neutral-200);"></span>
+          </span>
+        </div>
+        <h2 class="shimmer-text" style="font-size:60px; margin:0; line-height:1.05;">實習熱門統計</h2>
+        <p style="font-size:16px; margin: var(--space-3) 0 0; display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">依城市與國家／地區看實習人次分布<i style="font-family: var(--font-heading); font-style: italic; color: var(--color-accent-600); font-size: 18px;">By the numbers</i></p>
+      <div style="position: absolute; top: -1px; left: -8px; font-family: var(--font-heading); font-weight: 400; font-size: 118px; line-height: 1; letter-spacing: 0.02em; color: color-mix(in srgb, var(--color-accent-700) 9%, transparent); white-space: nowrap; user-select: none; pointer-events: none">RANKINGS</div></div>
+      <div style="border-left:1px solid var(--color-divider); padding-left: var(--space-6);">
+        <div style="font-family:var(--font-heading); font-weight:var(--font-heading-weight); font-size:17px; margin-bottom: var(--space-2);">選擇級別看不同屆的排行</div>
+        <p class="text-muted" style="font-size:13px; line-height:1.7; margin:0;">究竟誰是實習大熱門．．．</p>
+      </div>
+    </div>
+
+    <div style="position:relative; display:flex; flex-wrap:wrap; gap: var(--space-2); margin-bottom: var(--space-6);">
+      <sc-for list="{{ yearTabs }}" as="yt" hint-placeholder-count="6">
+        <button type="button" class="{{ yt.btnClass }}" onClick="{{ yt.select }}">{{ yt.label }}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap: var(--space-8); margin-bottom: var(--space-8);">
+    <div id="top-countries-list">
+      <h3 style="font-size:18px; margin-bottom: var(--space-3);">依國家／地區分布<span style="color: color(srgb 0.0911372 0.0927843 0.0938823); letter-spacing: -0.015em;">｜</span><span style="letter-spacing: -0.015em;">實習人次 TOP 10</span><br></h3>
+      <p class="text-muted" style="font-size:11px; margin: -6px 0 var(--space-3);">點擊國家／地區，於右側顯示該地區城市排行</p>
+      <sc-for list="{{ topCountries }}" as="c" hint-placeholder-count="10">
+        <a class="bar-row {{ c.rowActiveClass }}" href="#{{ c.targetId }}" onClick="{{ c.selectCountry }}">
+          <div class="bar-label"><span>{{ c.name }}</span><span>{{ c.count }}</span></div>
+          <div class="bar-track"><div class="bar-fill" data-pct="{{ c.pct }}"></div></div>
+        </a>
+      </sc-for>
+    </div>
+    <div id="top-cities-list">
+      <h3 style="font-size: 18px; margin-bottom: var(--space-3); color: var(--color-neutral-900)">依城市分布｜實習人次 TOP 10{{ cityFilterSuffix }}</h3>
+      <p class="text-muted" style="font-size:11px; margin: -6px 0 var(--space-3); min-height:15px;">
+        <sc-if value="{{ hasCountryFilter }}" hint-placeholder-val="{{ false }}">
+          <button type="button" class="tag tag-outline" style="border:none; cursor:pointer; display:inline-block; padding:0;" onClick="{{ clearCountryFilter }}">✕ 清除篩選</button>
+        </sc-if>
+      </p>
+      <sc-for list="{{ topCities }}" as="c" hint-placeholder-count="10">
+        <a class="bar-row" href="#{{ c.targetId }}">
+          <div class="bar-label"><span>{{ c.flag }} {{ c.name }}</span><span>{{ c.count }}</span></div>
+          <div class="bar-track"><div class="bar-fill" data-pct="{{ c.pct }}"></div></div>
+        </a>
+      </sc-for>
+      <p class="text-muted" style="font-size: 11px; margin-top: var(--space-4); text-align: right">＊ 人次為學期間深度實習＋寒暑假實習加總</p>
+    </div>
+  </div>
+
+  <div style="margin-bottom: var(--space-8);">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: var(--space-4); flex-wrap:wrap; gap: var(--space-3);">
+      <div style="font-size:18px;"><b>實習人次 TOP 5 事務所</b></div>
+      <div style="display:flex; gap: var(--space-2);">
+        <sc-for list="{{ topFirmTabs }}" as="t" hint-placeholder-count="3">
+          <button type="button" class="{{ t.btnClass }}" onClick="{{ t.select }}">{{ t.label }}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(5,1fr); gap: var(--space-4);">
+      <sc-for list="{{ topFirms }}" as="f" hint-placeholder-count="5">
+        <a href="{{ f.detailHref }}" style="text-decoration:none; color:inherit; display:block;">
+          <div style="aspect-ratio:1; margin-bottom: var(--space-2); position:relative; border-radius: var(--radius-sm); background:var(--color-neutral-100) center/cover no-repeat url({{ f.photo }});">
+            <span style="position:absolute; top:5px; left:5px; width:18px; height:18px; border-radius:50%; background:var(--color-accent-700); color:#fff; font-family:var(--font-heading); font-weight:var(--font-heading-weight); font-size:10px; display:flex; align-items:center; justify-content:center;">{{ f.rank }}</span>
+          </div>
+          <div style="font-size:13px; font-family:var(--font-heading); font-weight:var(--font-heading-weight); line-height:1.3;">{{ f.n }}</div>
+          <div class="text-muted" style="font-size:11px;">{{ f.total }} 人次</div>
+        </a>
+      </sc-for>
+    </div>
+  </div>
+
+  <hr class="hr" style="margin-bottom: var(--space-6);">
+
+  <div class="section-reveal" style="position:relative; padding: var(--space-4) 0 var(--space-8); overflow:hidden;">
+    <div id="parallax-watermark" style="position:absolute; top:-14px; left:-4px; right:0; font-family:var(--font-heading); font-weight:400; font-size:118px; line-height:1; letter-spacing:0.02em; color: color-mix(in srgb, var(--color-accent-700) 9%, transparent); white-space:nowrap; user-select:none; pointer-events:none; will-change:transform;">INTERNSHIP</div>
+    <div style="position:relative; display:grid; grid-template-columns:1.6fr 1fr; gap: var(--space-8); align-items:end;">
+      <div>
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom: var(--space-4);">
+          <span class="tag tag-accent" style="letter-spacing:0.08em;">DATA STORIES</span>
+          <span style="display:flex; gap:5px;">
+            <span style="width:8px;height:8px;border-radius:50%;background:var(--color-accent-700);"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:var(--color-accent-300);"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:var(--color-neutral-200);"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:var(--color-neutral-200);"></span>
+          </span>
+        </div>
+        <h2 class="shimmer-text" style="font-size:60px; margin:0; line-height:1.05;">實習日誌</h2>
+        <p style="font-size:16px; margin: var(--space-3) 0 0; display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">從數據看見實習的不同樣貌<i style="font-family: var(--font-heading); font-style: italic; color: var(--color-accent-600); font-size: 18px;">What we found</i></p>
+      </div>
+      <div style="border-left:1px solid var(--color-divider); padding-left: var(--space-6);">
+        <div style="font-family:var(--font-heading); font-weight:var(--font-heading-weight); font-size:17px; margin-bottom: var(--space-2);">四個角度，探索實習的真實樣貌</div>
+        <p class="text-muted" style="font-size:13px; line-height:1.7; margin:0;">來自歷屆學長姐的寶貴經驗談．．．</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="skiper-grid" style="display:grid; grid-template-columns:1fr 1fr; gap: var(--space-6); margin-bottom: var(--space-8);">
+    <div class="card skiper-reveal-card" style="opacity:0; transform:translateY(36px); transition:opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1);">
+      <div style="display:flex; align-items:flex-start; gap:12px; margin-bottom: var(--space-3);">
+        <span style="flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--color-accent-700); color: #fff; font-family: var(--font-heading); font-weight: var(--font-heading-weight); font-size: 18px; display: flex; align-items: center; justify-content: center">1</span>
+        <div>
+          <div class="text-muted" style="font-size:11px; letter-spacing:0.1em;">NEXT STEP</div>
+          <h3 style="font-size:22px; margin:2px 0 0; line-height:1.25;">下一站，會是哪裡？</h3>
+        </div>
+      </div>
+      
+      <div style="display:flex; align-items:baseline; gap: var(--space-3); margin-bottom: var(--space-3);">
+        <span style="font-family:var(--font-heading); font-weight:400; font-size:44px; line-height:1; color:var(--color-accent-700);"><b>29<span style="font-size: 20px;">%</span></b></span>
+        <span style="font-size:15px;">近兩屆學生中最多人選擇<b style="color: #A31F34">考取研究所</b></span>
+      </div>
+      <div class="bar-row" style="margin-bottom: var(--space-2);">
+        <div class="bar-label"><span style="display:flex; align-items:center; gap:7px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent-600)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"></path><path d="M22 10v6"></path><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"></path></svg>考取研究所</span><span>29%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;"></div></div>
+      </div>
+      <div class="bar-row" style="margin-bottom: var(--space-2);">
+        <div class="bar-label"><span style="display:flex; align-items:center; gap:7px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent-600)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><line x1="3" x2="21" y1="22" y2="22"></line><line x1="6" x2="6" y1="18" y2="11"></line><line x1="10" x2="10" y1="18" y2="11"></line><line x1="14" x2="14" y1="18" y2="11"></line><line x1="18" x2="18" y1="18" y2="11"></line><polygon points="12 2 20 7 4 7"></polygon></svg>準備建築師考試／證照</span><span>24%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:83%;"></div></div>
+      </div>
+      <div class="bar-row" style="margin-bottom: var(--space-2);">
+        <div class="bar-label"><span style="display:flex; align-items:center; gap:7px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent-600)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg>出國進修</span><span>21%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:72%;"></div></div>
+      </div>
+      <div class="bar-row" style="margin-bottom: var(--space-2);">
+        <div class="bar-label"><span style="display:flex; align-items:center; gap:7px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent-600)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path><rect width="20" height="14" x="2" y="6" rx="2"></rect></svg>直接就業</span><span>19%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:66%;"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label"><span style="display:flex; align-items:center; gap:7px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent-600)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>Gap Year</span><span>8%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:28%;"></div></div>
+      </div>
+      <a href="事務所列表.dc.html" style="display:inline-block; margin-top: var(--space-4); font-size:13px; color:var(--color-accent-700); text-decoration:none;">探索完整排行 →</a>
+    </div>
+
+    <div class="card skiper-reveal-card" style="opacity:0; transform:translateY(36px); transition:opacity .7s cubic-bezier(.2,.7,.2,1) .08s, transform .7s cubic-bezier(.2,.7,.2,1) .08s;">
+      <div style="display:flex; align-items:flex-start; gap:12px; margin-bottom: var(--space-3);">
+        <span style="flex-shrink:0; width:30px; height:30px; border-radius:50%; background:var(--color-accent-700); color:#fff; font-family:var(--font-heading); font-weight:var(--font-heading-weight); font-size:15px; display:flex; align-items:center; justify-content:center;">2</span>
+        <div>
+          <div class="text-muted" style="font-size:11px; letter-spacing:0.1em;">SKILLS UPGRADE</div>
+          <h3 style="font-size:22px; margin:2px 0 0; line-height:1.25;">實習後，才知道自己還缺什麼！</h3>
+        </div>
+      </div>
+      
+      <div style="display:flex; align-items:baseline; gap: var(--space-3); margin-bottom: var(--space-3);">
+        <span style="font-family:var(--font-heading); font-weight:400; font-size:44px; line-height:1; color:var(--color-accent-700);"><b>49<span style="font-size: 20px;">%</span></b></span>
+        <span style="font-size:15px;">近兩屆學生最想加強<b style="color: #A31F34">實務能力</b></span>
+      </div>
+      <div class="bar-row" style="margin-bottom: var(--space-2);">
+        <div class="bar-label"><span style="display:flex; align-items:center; gap:7px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent-600)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="m15 12-8.5 8.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0a2.12 2.12 0 0 1 0-3L12 9"></path><path d="M17.64 15 22 10.64"></path><path d="m20.91 11.7-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6a5.56 5.56 0 0 0-3.94-1.64H9l.92.82A6.18 6.18 0 0 1 12 8.4v1.56l2 2h2.47l2.26 1.91"></path></svg>實務能力</span><span>49%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;"></div></div>
+      </div>
+      <div class="bar-row" style="margin-bottom: var(--space-2);">
+        <div class="bar-label"><span style="display:flex; align-items:center; gap:7px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent-600)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="m5 8 6 6"></path><path d="m4 14 6-6 2-3"></path><path d="M2 5h12"></path><path d="M7 2h1"></path><path d="m22 22-5-10-5 10"></path><path d="M14 18h6"></path></svg>語言能力</span><span>47%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:96%;"></div></div>
+      </div>
+      <div class="bar-row" style="margin-bottom: var(--space-2);">
+        <div class="bar-label"><span style="display:flex; align-items:center; gap:7px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent-600)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"></path></svg>軟體能力</span><span>39%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:80%;"></div></div>
+      </div>
+      <div class="bar-row" style="margin-bottom: var(--space-2);">
+        <div class="bar-label"><span style="display:flex; align-items:center; gap:7px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent-600)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="M12 11h4"></path><path d="M12 16h4"></path><path d="M8 11h.01"></path><path d="M8 16h.01"></path></svg>專案管理</span><span>34%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:69%;"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label"><span style="display:flex; align-items:center; gap:7px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent-600)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>時間管理</span><span>32%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:65%;"></div></div>
+      </div>
+      <a href="#" style="display:inline-block; margin-top: var(--space-4); font-size:13px; color:var(--color-accent-700); text-decoration:none;">看看大家想加強的能力 →</a>
+    </div>
+
+    <div class="card skiper-reveal-card" style="opacity:0; transform:translateY(36px); transition:opacity .7s cubic-bezier(.2,.7,.2,1) .16s, transform .7s cubic-bezier(.2,.7,.2,1) .16s;">
+      <div style="display:flex; align-items:flex-start; gap:12px; margin-bottom: var(--space-3);">
+        <span style="flex-shrink:0; width:30px; height:30px; border-radius:50%; background:var(--color-accent-700); color:#fff; font-family:var(--font-heading); font-weight:var(--font-heading-weight); font-size:15px; display:flex; align-items:center; justify-content:center;">3</span>
+        <div>
+          <div class="text-muted" style="font-size:11px; letter-spacing:0.1em;">KEY TAKEAWAY</div>
+          <h3 style="font-size:22px; margin:2px 0 0; line-height:1.25;">深度實習，留下了什麼？</h3>
+        </div>
+      </div>
+      
+      <div class="wordcloud wordcloud-dynamic" id="grad-wordcloud">
+        <span style="font-size:18px; color:var(--color-accent-600); --r:90deg; margin:14px -2px; transition-delay:260ms;">法規</span>
+        <span style="font-size:26px; color:var(--color-neutral-800); --r:0deg; margin:0 -1px; transition-delay:160ms;">圖面</span>
+        <span style="font-size:15px; color:var(--color-neutral-700); --r:270deg; margin:12px -2px; transition-delay:380ms;">業界</span>
+        <span style="font-size:32px; color:var(--color-accent-600); --r:0deg; margin:0 -2px; transition-delay:120ms;">模型</span>
+        <span style="font-size:22px; color:var(--color-neutral-800); --r:0deg; margin:0 -1px; transition-delay:220ms;">結構</span>
+        <span style="font-size:36px; color:var(--color-neutral-900); --r:0deg; margin:0 -2px; transition-delay:60ms;">實務</span>
+        <span class="cloud-word-lead" style="font-size:58px; color:var(--color-accent-700); --r:0deg; margin:0 -3px; transition-delay:0ms;">軟體</span>
+        <span style="font-size:28px; color:var(--color-neutral-900); --r:0deg; margin:0 -1px; transition-delay:100ms;">溝通</span>
+        <span style="font-size:14px; color:var(--color-neutral-700); --r:90deg; margin:10px -2px; transition-delay:460ms;">時間管理</span>
+        <span style="font-size:22px; color:var(--color-accent-600); --r:270deg; margin:12px -2px; transition-delay:240ms;">構造</span>
+        <span style="font-size:24px; color:var(--color-accent-700); --r:0deg; margin:0 -1px; transition-delay:200ms;">建模</span>
+        <span style="font-size:15px; color:var(--color-accent-600); --r:90deg; margin:12px -2px; transition-delay:420ms;">工地</span>
+        <span style="font-size:16px; color:var(--color-neutral-600); --r:270deg; margin:12px -2px; transition-delay:400ms;">表達</span>
+        <span style="font-size:18px; color:var(--color-neutral-700); --r:0deg; margin:0 -1px; transition-delay:300ms;">效率</span>
+        <span style="font-size:17px; color:var(--color-accent-600); --r:0deg; margin:0 -1px; transition-delay:340ms;">美感</span>
+        <span style="font-size:14px; color:var(--color-neutral-600); --r:90deg; margin:10px -2px; transition-delay:440ms;">材料</span>
+        <span style="font-size:13px; color:var(--color-neutral-600); --r:0deg; margin:0 -1px; transition-delay:480ms;">工作流程</span>
+        <span style="font-size:13px; color:var(--color-accent-600); --r:270deg; margin:10px -2px; transition-delay:500ms;">渲染</span>
+        <span style="font-size:13px; color:var(--color-neutral-600); --r:0deg; margin:0 -1px; transition-delay:360ms;">設計思考</span>
+        <span style="font-size:13px; color:var(--color-neutral-500); --r:90deg; margin:10px -2px; transition-delay:320ms;">細節</span>
+      </div>
+      <a href="#" style="display:inline-block; margin-top: var(--space-3); font-size:13px; color:var(--color-accent-700); text-decoration:none;">更多關鍵詞分析 →</a>
+    </div>
+
+    <div class="card skiper-reveal-card" style="opacity:0; transform:translateY(36px); transition:opacity .7s cubic-bezier(.2,.7,.2,1) .24s, transform .7s cubic-bezier(.2,.7,.2,1) .24s;">
+      <div style="display:flex; align-items:flex-start; gap:12px; margin-bottom: var(--space-3);">
+        <span style="flex-shrink:0; width:30px; height:30px; border-radius:50%; background:var(--color-accent-700); color:#fff; font-family:var(--font-heading); font-weight:var(--font-heading-weight); font-size:15px; display:flex; align-items:center; justify-content:center;">4</span>
+        <div>
+          <div class="text-muted" style="font-size:11px; letter-spacing:0.1em;">IMPACT ON THESIS</div>
+          <h3 style="font-size:22px; margin:2px 0 0; line-height:1.25;">實習，真的會影響畢業設計嗎？</h3>
+        </div>
+      </div>
+      
+      <div style="display:flex; align-items:center; gap: var(--space-6); margin-bottom: var(--space-5);">
+        <div style="position:relative; width:140px; height:140px; flex-shrink:0;">
+          <svg width="140" height="140" viewBox="0 0 140 140" style="transform:rotate(-90deg); overflow:visible;" id="grad-donut">
+            <sc-for list="{{ donutSegments }}" as="seg" hint-placeholder-count="3">
+              <circle class="donut-seg" cx="70" cy="70" r="54" fill="none" stroke="{{ seg.color }}" stroke-width="24" stroke-dasharray="{{ seg.dasharrayStart }}" data-target-dasharray="{{ seg.dasharray }}" stroke-dashoffset="{{ seg.dashoffset }}" onMouseEnter="{{ seg.onEnter }}" onMouseLeave="{{ seg.onLeave }}"></circle>
+            </sc-for>
+          </svg>
+          <div style="position:absolute; inset:31px; border-radius:50%; background:var(--color-bg); display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none;">
+            <span style="font-family:var(--font-heading); font-weight:400; font-size:34px; line-height:1; color: {{ donutCenter.color }};">{{ donutCenter.pct }}%</span>
+            <span style="font-size:10px; color: var(--color-text); opacity:0.7; text-align:center; padding:0 6px;">{{ donutCenter.label }}</span>
+          </div>
+        </div>
+        <div style="display:grid; gap: var(--space-2); font-size:12px;">
+          <span><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--color-accent-700); margin-right:6px;"></span>有幫助（4–5 分）46%</span>
+          <span><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--color-accent-300); margin-right:6px;"></span>普通（3 分）31%</span>
+          <span><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--color-neutral-200); margin-right:6px;"></span>較無幫助（1–2 分）23%</span>
+        </div>
+      </div>
+      <div class="card-kicker" style="margin-bottom: var(--space-2); font-size: 12px">常見原因關鍵詞（點擊詳細內容）</div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <sc-for list="{{ gradQuoteTags }}" as="qt" hint-placeholder-count="12">
+          <span class="tag tag-outline quote-tag" onClick="{{ qt.select }}">#{{ qt.key }}</span>
+        </sc-for>
+      </div>
+      <sc-if value="{{ activeGradQuote }}" hint-placeholder-val="{{ false }}">
+        <div style="margin-top: var(--space-3); padding: var(--space-3); border:1px solid var(--color-divider); border-radius:var(--radius-sm); background: var(--color-bg); font-size:13px; line-height:1.7; position:relative;">
+          <button type="button" class="btn btn-ghost btn-icon" style="position:absolute; top:4px; right:4px; width:22px; height:22px; padding:0; font-size:14px;" onClick="{{ closeGradQuote }}" aria-label="關閉">×</button>
+          <div class="text-muted" style="font-size:11px; margin-bottom:4px;">#{{ activeGradQuote.key }} · 學生回饋原話</div>
+          「{{ activeGradQuote.quote }}」
+        </div>
+      </sc-if>
+      <a href="#" style="display:inline-block; margin-top: var(--space-4); font-size:13px; color:var(--color-accent-700); text-decoration:none;">看看大家怎麼說 →</a>
+    </div>
+  </div>
+
+  <div class="card section-reveal" style="margin-bottom: var(--space-8);">
+    <div class="card-kicker" style="font-size: 16px"><b>留下你的看法</b></div>
+    <p class="card-body" style="font-size:12px; margin-bottom: var(--space-3);">您的看法將以電子郵件送出給建築系教學實務小組，以利網站及實習數據維護，內容不會公開顯示於本頁</p>
+    <div style="display:flex; gap: var(--space-2);">
+      <input type="text" class="input" style="flex:1;" placeholder="留下你的看法：" value="{{ feedbackDraft }}" onInput="{{ onFeedbackInput }}" onKeyDown="{{ onFeedbackKeyDown }}">
+      <button type="button" class="btn btn-primary" style="white-space:nowrap; flex-shrink:0;" onClick="{{ submitFeedback }}">送出</button>
+    </div>
+    <sc-if value="{{ feedbackSent }}" hint-placeholder-val="{{ false }}">
+      <p style="font-size:12px; color: var(--color-accent-700); margin: var(--space-3) 0 0;">已送出，感謝你的回饋！</p>
+    </sc-if>
+  </div>
+
+
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+// Cover photos for the TOP-5 firms, sourced from firm1_基本資訊's own
+// "封面照片 image" column (not placeholders).
+const TOP_FIRM_PHOTOS = {
+  '田中央聯合建築師事務所 Fieldoffice Architects': 'https://forgemind.net/media/wp-content/uploads/2021/06/27-2.jpg',
+  '潘冀聯合建築師事務所': (window.__resources && window.__resources.panjiCover) || 'assets/panji-cover.png',
+  '和光接物環境建築設計': 'https://www.wowlavie.com/files/article/a0/4910/atl_m_140004910_204.jpg',
+  '九典聯合建築師事務所（北所）': 'https://www.bioarch.com.tw/storage/2024/08/Bio-Arch-Formosana-Studio-SM_1920x774.jpg',
+  '元根建築工房': 'https://www.ta-mag.net/photos/images/a0414897ef3f8394ebb3dae63e4f1486.JPG',
+  '玖柒聯合設計有限公司 YS SPACEDESIGN / 97 Studio': 'https://64.media.tumblr.com/e21ec2647a3945030623ab591701bc65/tumblr_inline_rs09bapAw01rwynt6_500.jpg',
+  'LoCa Studio': 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR2A8RH0Qykbf1Ltw_B6g9Ex3IeAGX6sB5p9Q&s',
+  'OOIIO Arquitectura': 'https://ooiio.com/wp-content/uploads/2024/05/Casa-Villafranca-OOIIO-Arquitectos-Madrid.jpg',
+  'Boyarsky Murphy Architects': 'https://boyarskymurphy.com/wp-content/uploads/2011/03/21dpa1-e1300985048213.jpg',
+  'CRAB Studio': 'https://images.adsttc.com/media/images/52c9/baa7/e8e4/4ebc/ec00/0043/large_jpg/CRABSTUDIO_68.jpg?1388952201',
+  '直向建筑': 'https://media.licdn.com/dms/image/v2/C511BAQGpoS7cNsWgJw/company-background_10000/company-background_10000/0/1584486517030/vector_architects_cover?e=2147483647&v=beta&t=vd6eAbnXDuUiCjcEH4HzFJCS1DDdKwgm7a16Ec9NNJg',
+};
+
+// Interns per firm per class year (級; 學期 + 寒暑假), from
+// "Internship - firms_佩歆整理_含114-116級.xlsx" › firm2_實習紀錄. Each class
+// interns in 學年 = 級 - 1 (116級 = 115學年). Add a new 級 as another key here,
+// then list it in yearDefs.
+const INTERNS_BY_YEAR = {
+  112: {
+    "OASIStudio 常式建築師事務所": 1,
+    "驚蟄國際 AYDesign": 1,
+    "楊士正建築師事務所/赫陽建築 IHES Design": 1,
+    "大尺建築＋郭旭原聯合建築師事務所": 2,
+    "翁廷楷建築師事務所": 1,
+    "陳柏銘建築師事務所": 1,
+    "美港聯合股份有限公司": 1,
+    "宏矩建築師事務所": 1,
+    "黃毅誠建築師事務所": 1,
+    "邱文傑建築師事務所": 2,
+    "Bofill Taller de Arquitectura": 1,
+    "玖柒聯合設計有限公司 YS SPACEDESIGN / 97 Studio": 3,
+    "國泰建設": 1,
+    "所在建築師事務所＋陳亭劭建築師事務所": 1,
+    "Redek Design (KMUTT)": 5,
+    "DNA Barcelona Architects": 4,
+    "CAZA Carlos Arnaiz Architects": 2,
+    "九典聯合建築師事務所（北所）": 3,
+    "盧俊廷建築師事務所 CTLU": 1,
+    "台灣大林組營造股份有限公司": 1,
+    "元根建築工房": 2,
+    "群甡聯合建築師事務所": 2,
+    "LoCa Studio": 4,
+    "和光接物環境建築設計": 3,
+    "CRAB Studio": 2,
+    "BeAr Architects": 3,
+    "直向建筑": 3,
+    "横内敏人建築設計事務所  T. Yokouchi Architect & Associate": 1,
+    "TDB arquitectura": 1,
+    "Jorge Vidal Studio": 3,
+    "樸木聯合建築師事務所": 1,
+    "潘冀聯合建築師事務所": 5,
+    "周祖珍建築師事務所": 1,
+    "陳永川建築師事務所": 1,
+    "HAS design and research": 3,
+    "all(zone)": 2,
+    "王銘鴻建築師事務所 WAA": 1,
+    "田中央聯合建築師事務所 Fieldoffice Architects": 4,
+    "趙揚建築工作室": 4,
+    "Helsinki Zürich Office Ltd.": 3,
+    "Sher Maker Studio": 2,
+    "OH DEAR studio": 1,
+    "OOIIO Arquitectura": 7,
+    "究境聯合建築師事務所 office aaa": 2,
+    "大山開發建築師事務所/大山空間設計": 1,
+    "九典聯合建築師事務所 (南所)": 4,
+    "Ensamble Studio": 2,
+    "Boyarsky Murphy Architects": 3,
+    "ASWA(Architectural Studio of Work - Aholic)": 3,
+    "安鼎國際工程公司": 1,
+  },
+  113: {
+    "東木空間設計": 3,
+    "驚蟄國際 AYDesign": 1,
+    "孫立和建築師事務所": 1,
+    "一界設計 EDGE": 1,
+    "施忠賢結構技師事務所": 1,
+    "玖柒聯合設計有限公司 YS SPACEDESIGN / 97 Studio": 6,
+    "國泰建設": 1,
+    "CEBRA Architecture": 1,
+    "陳哲生建築師事務所": 1,
+    "DNA Barcelona Architects": 1,
+    "九典聯合建築師事務所（北所）": 2,
+    "涂志明建築師事務所": 1,
+    "佇於建築師事務所": 1,
+    "Perrault Architecture": 1,
+    "黃明威建築師事務所＋撃壤設計": 1,
+    "群甡聯合建築師事務所": 2,
+    "LoCa Studio": 2,
+    "原型結構工程顧問有限公司": 1,
+    "平田晃久建築設計事務所 Akihisa Hirata Architecture Office": 1,
+    "手塚建筑研究所 Tezuka Architects": 1,
+    "保坂猛建築都市設計事務所 TAKESHI HOSAKA architects": 1,
+    "株式会社 SUEP / Hirokazu Suemitsu + Yoko Suemitsu": 1,
+    "MORE ARCHITECTURE": 1,
+    "横内敏人建築設計事務所  T. Yokouchi Architect & Associate": 1,
+    "Jorge Vidal Studio": 2,
+    "潘冀聯合建築師事務所": 3,
+    "五十嵐淳建築設計事務所": 1,
+    "丁尺建築師事務所": 2,
+    "山本理顕設計工場": 2,
+    "N/A nikolova/aarsø": 2,
+    "田中央聯合建築師事務所 Fieldoffice Architects": 1,
+    "Helsinki Zürich Office Ltd.": 1,
+    "MIAS Architects": 3,
+    "OOIIO Arquitectura": 1,
+    "境衍設計+林柏陽建築師事務所": 1,
+    "大山開發建築師事務所/大山空間設計": 1,
+    "柏成設計 JC. Architecture & Design": 2,
+    "Boyarsky Murphy Architects": 2,
+    "ASWA(Architectural Studio of Work - Aholic)": 2,
+    "陳章安聯合建築師事務所": 1,
+    "築築空間室內裝修有限公司": 1,
+    "衍寬聯合建築師事務所": 1,
+    "有限会社Tommy’s Works": 1,
+    "毛森江建築工作室": 1,
+    "RCR Arquitectes": 1,
+  },
+  114: {
+    "驚蟄國際 AYDesign": 2,
+    "施忠賢結構技師事務所": 1,
+    "玖柒聯合設計有限公司 YS SPACEDESIGN / 97 Studio": 1,
+    "大將作聯合建築師事務所 TR&D": 1,
+    "DNA Barcelona Architects": 2,
+    "黃明威建築師事務所＋撃壤設計": 1,
+    "DOSIS": 1,
+    "LoCa Studio": 2,
+    "BeAr Architects": 2,
+    "手塚建筑研究所 Tezuka Architects": 1,
+    "直向建筑": 2,
+    "Camp Design inc.": 1,
+    "株式会社 SUEP / Hirokazu Suemitsu + Yoko Suemitsu": 1,
+    "潘冀聯合建築師事務所": 2,
+    "張瑪龍陳玉霖聯合建築師事務所 MAYU Architects": 1,
+    "平井政俊建築設計事務所 Masatoshi Hirai Architects Atelier": 1,
+    "田中央聯合建築師事務所 Fieldoffice Architects": 2,
+    "趙揚建築工作室": 1,
+    "Helsinki Zürich Office Ltd.": 2,
+    "OOIIO Arquitectura": 3,
+    "究境聯合建築師事務所 office aaa": 1,
+    "境衍設計+林柏陽建築師事務所": 1,
+    "Boyarsky Murphy Architects": 2,
+    "之物建築 Thinklab Architects": 1,
+    "之間建築工作室": 1,
+    "MAD Architects 馬岩松": 1,
+    "家琨建築": 1,
+    "小堀哲夫建築設計事務所 Tetsuo Kobori Architects": 1,
+    "蘆田暢人建築設計事務所": 1,
+    "スズキ建築設計事務所": 1,
+    "Matters Arkitekter": 1,
+    "NIO architecten / NIO +DC": 2,
+    "UHA（Upton-Hansen Architects）": 2,
+  },
+  115: {
+    "東木空間設計": 1,
+    "境向聯合建築師事務所": 1,
+    "玖柒聯合設計有限公司 YS SPACEDESIGN / 97 Studio": 1,
+    "DNA Barcelona Architects": 2,
+    "DOSIS": 1,
+    "LoCa Studio": 2,
+    "和光接物環境建築設計": 1,
+    "TORAFU ARCHITECTS": 1,
+    "CRAB Studio": 1,
+    "手塚建筑研究所 Tezuka Architects": 1,
+    "千葉学建築計画事務所": 1,
+    "株式会社 SUEP / Hirokazu Suemitsu + Yoko Suemitsu": 1,
+    "御手洗龍建築設計事務所": 1,
+    "沈庭增建築師事務所": 1,
+    "潘冀聯合建築師事務所": 3,
+    "五十嵐淳建築設計事務所": 2,
+    "黎光樺建築師事務所": 1,
+    "張瑪龍陳玉霖聯合建築師事務所 MAYU Architects": 3,
+    "平井政俊建築設計事務所 Masatoshi Hirai Architects Atelier": 1,
+    "大玗設計+陳冠瑋建築師事務所": 1,
+    "田中央聯合建築師事務所 Fieldoffice Architects": 1,
+    "團紀彥建築設計事務所": 1,
+    "OOIIO Arquitectura": 2,
+    "境衍設計+林柏陽建築師事務所": 1,
+    "九典聯合建築師事務所 (南所)": 1,
+    "C+A - Coelacanth and Associates (CAt)": 2,
+    "ASWA(Architectural Studio of Work - Aholic)": 1,
+    "NIO architecten / NIO +DC": 1,
+    "UHA（Upton-Hansen Architects）": 2,
+    "Chiangmai Life Architects": 1,
+    "Urban Power": 1,
+    "PLP Architecture": 1,
+    "Benedetta Tagliabue – EMBT": 1,
+    "UNStudio": 1,
+    "羅宇杰工作室 LUO studio": 3,
+    "地方建築 behet bondzio lin architekten": 1,
+    "Lipsky+Rollet architecture & environment": 1,
+    "Urbanitree": 1,
+    "IMO Architecture+Design": 1,
+  },
+  116: {
+    "境向聯合建築師事務所": 1,
+    "大尺建築＋郭旭原聯合建築師事務所": 2,
+    "李祖原聯合建築師事務所": 1,
+    "邱文傑建築師事務所": 1,
+    "玖柒聯合設計有限公司 YS SPACEDESIGN / 97 Studio": 1,
+    "陳哲生建築師事務所": 2,
+    "九典聯合建築師事務所（北所）": 2,
+    "繼光工務所＋吳建志賴人碩聯合建築師事務所": 1,
+    "黃明威建築師事務所＋撃壤設計": 1,
+    "LoCa Studio": 1,
+    "CRAB Studio": 1,
+    "元宏聯合建築師事務所": 1,
+    "de baes & associates": 1,
+    "株式会社 SUEP / Hirokazu Suemitsu + Yoko Suemitsu": 1,
+    "横内敏人建築設計事務所  T. Yokouchi Architect & Associate": 1,
+    "Q-Lab": 2,
+    "潘冀聯合建築師事務所": 3,
+    "張瑪龍陳玉霖聯合建築師事務所 MAYU Architects": 1,
+    "平井政俊建築設計事務所 Masatoshi Hirai Architects Atelier": 1,
+    "謝英俊建築師事務所": 1,
+    "N/A nikolova/aarsø": 1,
+    "田中央聯合建築師事務所 Fieldoffice Architects": 2,
+    "Helsinki Zürich Office Ltd.": 1,
+    "團紀彥建築設計事務所": 2,
+    "OOIIO Arquitectura": 2,
+    "查少峪建築空間研究室": 1,
+    "境衍設計+林柏陽建築師事務所": 1,
+    "九典聯合建築師事務所 (南所)": 2,
+    "Gianluca Milesi Architecture Studio": 1,
+    "之物建築 Thinklab Architects": 1,
+    "之間建築工作室": 1,
+    "UHA（Upton-Hansen Architects）": 2,
+    "羅宇杰工作室 LUO studio": 2,
+    "地方建築 behet bondzio lin architekten": 1,
+    "Urbanitree": 1,
+    "IMO Architecture+Design": 1,
+    "Estudio ALA": 1,
+  },
+};
+
+const FIRMS = [
+{n:'Design 1st 日本總部',co:'日本',ci:'京都',s:4,v:0,lat:35.0387,lng:135.7561},
+{n:'株式会社メガ Méga',co:'日本',ci:'京都',s:1,v:0,lat:35.0263,lng:135.7617},
+{n:'OASIStudio 常式建築師事務所',co:'台灣',ci:'宜蘭',s:1,v:4,lat:24.7194,lng:121.7599},
+{n:'禾磊建築 Architerior Architects',co:'台灣',ci:'台北',s:2,v:3,lat:25.0231,lng:121.5661},
+{n:'清水建築工坊',co:'台灣',ci:'台中',s:3,v:2,lat:24.1575,lng:120.696},
+{n:'十一事務所 XRANGE',co:'台灣',ci:'台北',s:1,v:0,lat:25.038,lng:121.5495},
+{n:'東木空間設計',co:'台灣',ci:'台南',s:4,v:4,lat:23.0091,lng:120.2222},
+{n:'大璟聯合建築師事務所JYCArchitects+DCDAssociates',co:'台灣',ci:'台中',s:1,v:0,lat:24.1542,lng:120.6898},
+{n:'本土設計研究中心',co:'中國',ci:'北京',s:1,v:0,lat:39.9302,lng:116.4198},
+{n:'Atelier Bow-Wow',co:'日本',ci:'東京',s:1,v:0,lat:35.6804,lng:139.6425},
+{n:'驚蟄國際 AYDesign',co:'台灣',ci:'台北',s:2,v:2,lat:25.0073,lng:121.5401},
+{n:'孫立和建築師事務所',co:'台灣',ci:'台北',s:1,v:0,lat:25.0264,lng:121.5661},
+{n:'九穗聯合建築師事務所',co:'台灣',ci:'台南',s:0,v:1,lat:23.0253,lng:120.1974},
+{n:'關惠尤建築師事務所',co:'台灣',ci:'桃園',s:0,v:1,lat:24.9999,lng:121.3201},
+{n:'立 聯合建築師事務所',co:'台灣',ci:'台中',s:0,v:0,lat:24.1499,lng:120.6513},
+{n:'一界設計 EDGE',co:'中國',ci:'重慶',s:1,v:0,lat:29.4505,lng:106.9158},
+{n:'境向聯合建築師事務所',co:'台灣',ci:'台北',s:5,v:1,lat:25.0287,lng:121.5616},
+{n:'Ashton Porter Architects',co:'UK',ci:'London',s:8,v:0,lat:51.5195,lng:-0.1577},
+{n:'楊士正建築師事務所/赫陽建築 IHES Design',co:'台灣',ci:'台南',s:0,v:2,lat:22.9919,lng:120.226},
+{n:'大尺建築＋郭旭原聯合建築師事務所',co:'台灣',ci:'台北',s:7,v:2,lat:25.0222,lng:121.57},
+{n:'翁廷楷建築師事務所',co:'台灣',ci:'台南',s:2,v:3,lat:23.0065,lng:120.2399},
+{n:'十禾建築師事務所',co:'台灣',ci:'台北',s:0,v:0,lat:25.0296,lng:121.5666},
+{n:'竹間聯合建築師事務所 Chien Architects & Associates',co:'台灣',ci:'台北',s:0,v:0,lat:25.0109,lng:121.5446},
+{n:'陳柏銘建築師事務所',co:'台灣',ci:'台南',s:0,v:1,lat:23.0152,lng:120.201},
+{n:'張雷設計研究',co:'中國',ci:'南京',s:2,v:0,lat:32.0877,lng:118.7686},
+{n:'美港聯合股份有限公司',co:'台灣',ci:'台北',s:0,v:1,lat:25.0089,lng:121.561},
+{n:'Neri&Hu Design and Research Office 如恩设计研究室',co:'中國',ci:'上海',s:1,v:0,lat:31.2403,lng:121.5003},
+{n:'Christian Höller Architekten',co:'Austria',ci:'其他',s:1,v:0,lat:47.5081,lng:14.5284},
+{n:'成都常民世紀建築科技有限公司(謝英俊建築師事務所)',co:'中國',ci:'成都',s:3,v:0,lat:30.5579,lng:104.0518},
+{n:'李祖原聯合建築師事務所',co:'台灣',ci:'台北',s:2,v:0,lat:25.0165,lng:121.5545},
+{n:'宏矩建築師事務所',co:'台灣',ci:'金門',s:0,v:1,lat:24.4509,lng:118.3644},
+{n:'Atelier Boronski',co:'日本',ci:'京都',s:1,v:0,lat:34.9834,lng:135.7647},
+{n:'黃毅誠建築師事務所',co:'台灣',ci:'台南',s:0,v:1,lat:22.9715,lng:120.2244},
+{n:'AI PLANETWORKS',co:'Spain',ci:'Barcelona',s:0,v:0,lat:41.3675,lng:2.174},
+{n:'澤新建築顧問有限公司台灣分公司',co:'台灣',ci:'台北',s:0,v:1,lat:25.0628,lng:121.5836},
+{n:'東築建築師事務所',co:'台灣',ci:'台南',s:0,v:1,lat:22.9897,lng:120.2367},
+{n:'邱文傑建築師事務所',co:'台灣',ci:'台北',s:6,v:1,lat:25.0557,lng:121.5709},
+{n:'虛室亦白國際設計事務所',co:'台灣',ci:'新竹',s:0,v:1,lat:24.83,lng:120.9444},
+{n:'上滕聯合建築師事務所',co:'台灣',ci:'台北',s:1,v:0,lat:25.0533,lng:121.5697},
+{n:'Bofill Taller de Arquitectura',co:'Spain',ci:'Barcelona',s:1,v:0,lat:41.4128,lng:2.1575},
+{n:'施忠賢結構技師事務所',co:'台灣',ci:'台南',s:0,v:3,lat:23.0224,lng:120.2196},
+{n:'玖柒聯合設計有限公司 YS SPACEDESIGN / 97 Studio',co:'台灣',ci:'台南',s:6,v:9,lat:23.0206,lng:120.2047},
+{n:'Openbox Architects',co:'泰國',ci:'曼谷',s:3,v:0,lat:13.7539,lng:100.4775},
+{n:'國泰建設',co:'台灣',ci:'台北',s:0,v:2,lat:25.019,lng:121.5451},
+{n:'水牛建築師事務所',co:'台灣',ci:'台南',s:0,v:1,lat:22.9848,lng:120.2259},
+{n:'CEBRA Architecture',co:'Denmark',ci:'其他',s:1,v:0,lat:56.2938,lng:9.5031},
+{n:'所在建築師事務所＋陳亭劭建築師事務所',co:'台灣',ci:'桃園',s:0,v:1,lat:24.9799,lng:121.3219},
+{n:'李浚熒建築師事務所',co:'台灣',ci:'台中',s:0,v:1,lat:24.1467,lng:120.701},
+{n:'戴育澤建築師事務所',co:'台灣',ci:'台中',s:0,v:0,lat:24.1671,lng:120.6978},
+{n:'李林建築師事務所 LiLinLab',co:'台灣',ci:'台南',s:1,v:0,lat:22.9857,lng:120.2336},
+{n:'大將作聯合建築師事務所 TR&D',co:'台灣',ci:'台中',s:2,v:0,lat:24.157,lng:120.6569},
+{n:'有限会社インタースペース Inter-Space',co:'日本',ci:'東京',s:1,v:0,lat:35.6611,lng:139.6491},
+{n:'Redek Design (KMUTT)',co:'泰國',ci:'曼谷',s:8,v:1,lat:13.7511,lng:100.5225},
+{n:'WHAT architecture',co:'UK',ci:'London',s:5,v:0,lat:51.4899,lng:-0.1103},
+{n:'陳哲生建築師事務所',co:'台灣',ci:'台東',s:6,v:2,lat:22.7867,lng:121.1427},
+{n:'金以容/林弘壹/朱弘楠建築師事務所',co:'台灣',ci:'台北',s:0,v:0,lat:25.0119,lng:121.569},
+{n:'北京市多维度建筑咨询有限公司',co:'中國',ci:'北京',s:1,v:0,lat:39.9194,lng:116.4002},
+{n:'RSAA, GmbH（RS associated architects）',co:'中國',ci:'北京',s:1,v:0,lat:39.9172,lng:116.4154},
+{n:'DNA Barcelona Architects',co:'Spain',ci:'Barcelona',s:8,v:1,lat:41.3941,lng:2.1998},
+{n:'CAZA Carlos Arnaiz Architects',co:'USA',ci:'New York',s:1,v:1,lat:40.6889,lng:-74.0091},
+{n:'其他',co:'其他',ci:'其他',s:1,v:0,lat:19.9803,lng:9.97},
+{n:'乘園建築師事務所',co:'台灣',ci:'台南',s:0,v:1,lat:23.0103,lng:120.2171},
+{n:'軟設計建築研究室',co:'台灣',ci:'台中',s:0,v:1,lat:24.1207,lng:120.6845},
+{n:'九典聯合建築師事務所（北所）',co:'台灣',ci:'台北',s:13,v:3,lat:25.0293,lng:121.5837},
+{n:'林雅茵建築師事務所（查到是在台南）',co:'台灣',ci:'台中',s:0,v:1,lat:24.1445,lng:120.675},
+{n:'大元設計咨詢有限公司 (大元上海分部)',co:'中國',ci:'上海',s:3,v:0,lat:31.2581,lng:121.4946},
+{n:'上海旭可建築設計有限公司',co:'中國',ci:'上海',s:7,v:0,lat:31.2523,lng:121.4804},
+{n:'古爵誌建築師事務所',co:'台灣',ci:'台北',s:3,v:2,lat:25.0195,lng:121.5422},
+{n:'盧俊廷建築師事務所 CTLU',co:'台灣',ci:'台北',s:0,v:1,lat:25.051,lng:121.5408},
+{n:'涂志明建築師事務所',co:'台灣',ci:'嘉義',s:0,v:1,lat:23.4754,lng:120.4741},
+{n:'台灣大林組營造股份有限公司',co:'台灣',ci:'台北',s:0,v:1,lat:25.0302,lng:121.5622},
+{n:'佇於建築師事務所',co:'台灣',ci:'其他',s:0,v:1,lat:23.6982,lng:120.9722},
+{n:'本埠設計/蔡嘉豪建築師事務所 B+P Architects',co:'台灣',ci:'台北',s:1,v:2,lat:25.0547,lng:121.537},
+{n:'繼光工務所＋吳建志賴人碩聯合建築師事務所',co:'台灣',ci:'台中',s:1,v:0,lat:24.1421,lng:120.6771},
+{n:'Perrault Architecture',co:'France',ci:'Paris',s:1,v:0,lat:48.8734,lng:2.3463},
+{n:'元根建築工房',co:'台灣',ci:'台南',s:10,v:5,lat:23.0057,lng:120.2318},
+{n:'久舍營造工作室',co:'中國',ci:'杭州',s:2,v:0,lat:30.2655,lng:120.1766},
+{n:'黃明威建築師事務所＋撃壤設計',co:'台灣',ci:'台中',s:5,v:1,lat:24.1351,lng:120.6627},
+{n:'群甡聯合建築師事務所',co:'台灣',ci:'台南',s:4,v:8,lat:23.0176,lng:120.2092},
+{n:'否則建築',co:'中國',ci:'上海',s:1,v:0,lat:31.2179,lng:121.453},
+{n:'蔡田田建築師事務所（澳門工程顧問有限公司）',co:'中國',ci:'澳門',s:0,v:1,lat:22.2215,lng:113.5673},
+{n:'綠野國際建築師事務所 GFA',co:'台灣',ci:'台北',s:1,v:1,lat:25.0614,lng:121.5392},
+{n:'Philippe Rahm Architectes',co:'France',ci:'Paris',s:3,v:0,lat:48.8858,lng:2.3332},
+{n:'AECOM 上海',co:'中國',ci:'上海',s:6,v:1,lat:31.24,lng:121.4496},
+{n:'DOSIS',co:'Spain',ci:'Madrid',s:2,v:0,lat:40.4113,lng:-3.7329},
+{n:'力口建築 Studio APL',co:'台灣',ci:'台北',s:0,v:0,lat:25.0175,lng:121.5452},
+{n:'LoCa Studio',co:'Spain',ci:'Barcelona',s:13,v:4,lat:41.3648,lng:2.1722},
+{n:'Robert A.M. Stern Architects, LLP',co:'USA',ci:'New York',s:0,v:0,lat:40.7101,lng:-73.9766},
+{n:'曉房子聯合建築師事務所',co:'台灣',ci:'台南',s:0,v:2,lat:22.9807,lng:120.2451},
+{n:'Josep Ferrando Architecture',co:'Spain',ci:'Barcelona',s:1,v:0,lat:41.3602,lng:2.2018},
+{n:'王維仁建築研究室',co:'中國',ci:'香港',s:2,v:0,lat:22.311,lng:114.1733},
+{n:'一起設計規劃顧問有限公司',co:'台灣',ci:'高雄',s:0,v:1,lat:22.6511,lng:120.3106},
+{n:'和光接物環境建築設計',co:'台灣',ci:'台南',s:15,v:5,lat:22.9837,lng:120.1998},
+{n:'TORAFU ARCHITECTS',co:'日本',ci:'東京',s:2,v:0,lat:35.654,lng:139.6612},
+{n:'AECOM SG & MY',co:'馬來西亞',ci:'其他',s:1,v:0,lat:3.1643,lng:101.6689},
+{n:'原型結構工程顧問有限公司',co:'台灣',ci:'台南',s:5,v:5,lat:22.9793,lng:120.224},
+{n:'坂茂建築設計(Shigeru Ban Architects)',co:'日本',ci:'東京',s:1,v:0,lat:35.6585,lng:139.6551},
+{n:'CRAB Studio',co:'UK',ci:'London',s:21,v:1,lat:51.5232,lng:-0.1077},
+{n:'和築建築師事務所',co:'台灣',ci:'台北',s:1,v:0,lat:25.0339,lng:121.5897},
+{n:'黃克翊建築師事務所',co:'台灣',ci:'台南',s:1,v:0,lat:23.0253,lng:120.2491},
+{n:'CLDS(磊德設計LDS)',co:'中國',ci:'北京',s:1,v:0,lat:39.8959,lng:116.4244},
+{n:'平田晃久建築設計事務所 Akihisa Hirata Architecture Office',co:'日本',ci:'東京',s:3,v:0,lat:35.6527,lng:139.6681},
+{n:'BeAr Architects',co:'Spain',ci:'Bilbao',s:4,v:1,lat:43.2374,lng:-2.9461},
+{n:'土上工作室 onearthstudio',co:'中國',ci:'北京',s:2,v:0,lat:39.8952,lng:116.3821},
+{n:'Coffey Architects',co:'UK',ci:'London',s:1,v:0,lat:51.5101,lng:-0.1277},
+{n:'白洋建築設計工作室',co:'中國',ci:'重慶',s:2,v:0,lat:29.4439,lng:106.9161},
+{n:'清華大學建築設計研究院',co:'中國',ci:'北京',s:2,v:0,lat:39.8958,lng:116.3909},
+{n:'手塚建筑研究所 Tezuka Architects',co:'日本',ci:'東京',s:5,v:0,lat:35.6764,lng:139.6677},
+{n:'小智研發股份有限公司 MINIWIZ',co:'台灣',ci:'台北',s:0,v:0,lat:25.0117,lng:121.5415},
+{n:'陸昭雄建築師事務所',co:'台灣',ci:'台北',s:0,v:1,lat:25.0546,lng:121.5375},
+{n:'場域設計&場域聯合建築師事務所',co:'台灣',ci:'台北',s:0,v:1,lat:25.0055,lng:121.5727},
+{n:'元宏聯合建築師事務所',co:'台灣',ci:'台北',s:1,v:0,lat:25.0607,lng:121.5476},
+{n:'太研規劃設計顧問有限公司',co:'台灣',ci:'台北',s:1,v:0,lat:25.0565,lng:121.5813},
+{n:'劉禹伶建築師事務所。喬田室內設計',co:'台灣',ci:'嘉義',s:1,v:1,lat:23.4949,lng:120.4646},
+{n:'潤建築工作室',co:'中國',ci:'上海',s:2,v:0,lat:31.2203,lng:121.4757},
+{n:'千葉学建築計画事務所',co:'日本',ci:'東京',s:2,v:0,lat:35.7033,lng:139.6793},
+{n:'直向建筑',co:'中國',ci:'北京',s:19,v:2,lat:39.8901,lng:116.3904},
+{n:'Camp Design inc.',co:'日本',ci:'東京',s:2,v:0,lat:35.6654,lng:139.664},
+{n:'保坂猛建築都市設計事務所 TAKESHI HOSAKA architects',co:'日本',ci:'東京',s:1,v:0,lat:35.6486,lng:139.6659},
+{n:'de baes & associates',co:'Belgium',ci:'Brussels',s:2,v:0,lat:50.8596,lng:4.3503},
+{n:'前田紀貞建築事務所(前田工作室城市建築)',co:'日本',ci:'東京',s:1,v:0,lat:35.6965,lng:139.6485},
+{n:'工二建築 HIIarchitects',co:'台灣',ci:'台南',s:1,v:0,lat:22.985,lng:120.2248},
+{n:'黃宜清建築師事務所',co:'台灣',ci:'台南',s:1,v:0,lat:23.025,lng:120.2292},
+{n:'考工記工程顧問有限公司 Origin Architects & Planners',co:'台灣',ci:'台中',s:0,v:1,lat:24.1414,lng:120.6647},
+{n:'建學建築与工程设计所有限公司 杭州分公司',co:'中國',ci:'杭州',s:1,v:0,lat:30.2472,lng:120.1363},
+{n:'大磊聯合建築師事務所 + 石昭永建築師事務所 *',co:'台灣',ci:'台南',s:0,v:0,lat:22.9981,lng:120.2481},
+{n:'株式会社 SUEP / Hirokazu Suemitsu + Yoko Suemitsu',co:'日本',ci:'東京',s:4,v:0,lat:35.648,lng:139.6451},
+{n:'MORE ARCHITECTURE',co:'中國',ci:'上海',s:1,v:0,lat:31.2455,lng:121.4486},
+{n:'御手洗龍建築設計事務所',co:'日本',ci:'東京',s:2,v:0,lat:35.6853,lng:139.6205},
+{n:'沈庭增建築師事務所',co:'台灣',ci:'台北',s:5,v:0,lat:25.0368,lng:121.5574},
+{n:'隈研吾建築都市設計事務所(KENGO KUMA & ASSOCIATES)',co:'日本',ci:'東京',s:3,v:0,lat:35.66,lng:139.6313},
+{n:'藤本壮介建築設計事務所 (Sou Fujimoto Architects)',co:'日本',ci:'東京',s:1,v:0,lat:35.6778,lng:139.6239},
+{n:'Reiser+Umemoto, RUR Architecture DPC',co:'USA',ci:'New York',s:0,v:0,lat:40.7331,lng:-74.0348},
+{n:'北京土人景观与建筑规划设计研究院',co:'中國',ci:'北京',s:2,v:0,lat:39.9163,lng:116.4064},
+{n:'台灣餘弦建築師事務所',co:'台灣',ci:'台北',s:3,v:1,lat:25.058,lng:121.5816},
+{n:'横内敏人建築設計事務所  T. Yokouchi Architect & Associate',co:'日本',ci:'京都',s:3,v:1,lat:35.0275,lng:135.7514},
+{n:'Guallart Architects',co:'Spain',ci:'Barcelona',s:2,v:0,lat:41.3592,lng:2.1941},
+{n:'張樞建築師事務所',co:'台灣',ci:'台北',s:7,v:0,lat:25.0601,lng:121.5746},
+{n:'方尹萍空間設計',co:'台灣',ci:'台北',s:0,v:1,lat:25.0052,lng:121.5911},
+{n:'洪大為建築師事務所',co:'台灣',ci:'台北',s:0,v:1,lat:25.0354,lng:121.5828},
+{n:'TDB arquitectura',co:'Spain',ci:'Barcelona',s:0,v:1,lat:41.3583,lng:2.1442},
+{n:'Jorge Vidal Studio',co:'Spain',ci:'Barcelona',s:5,v:2,lat:41.3897,lng:2.1793},
+{n:'森田一弥建築設計事務所',co:'日本',ci:'京都',s:1,v:0,lat:35.0115,lng:135.7628},
+{n:'ASA Studio',co:'Rwanda',ci:'Rwanda',s:2,v:0,lat:-1.9645,lng:29.8837},
+{n:'樸木聯合建築師事務所',co:'台灣',ci:'台南',s:0,v:1,lat:23.0005,lng:120.2229},
+{n:'都市山葵/方瑋建築師事務所',co:'台灣',ci:'台南',s:1,v:0,lat:23.0154,lng:120.2055},
+{n:'皇苑建設',co:'台灣',ci:'高雄',s:0,v:1,lat:22.6135,lng:120.2845},
+{n:'張鶴齡建築師事務所',co:'台灣',ci:'高雄',s:0,v:0,lat:22.6295,lng:120.2908},
+{n:'中川エリカ建築設計事務所(Erika Nakagawa Office)',co:'日本',ci:'東京',s:1,v:0,lat:35.6811,lng:139.6285},
+{n:'十彥建築師事務所',co:'台灣',ci:'台北',s:0,v:2,lat:25.0176,lng:121.5802},
+{n:'長谷川豪建築設計事務所',co:'日本',ci:'東京',s:1,v:0,lat:35.6696,lng:139.6362},
+{n:'Q-Lab',co:'台灣',ci:'台北',s:4,v:0,lat:25.0063,lng:121.5365},
+{n:'潘冀聯合建築師事務所',co:'台灣',ci:'台北',s:23,v:6,lat:25.0229,lng:121.5647},
+{n:'石上純也建築設計事務所',co:'日本',ci:'東京',s:1,v:0,lat:35.7061,lng:139.6203},
+{n:'Sino Pacific Construction Consultancy Co., LTD',co:'越南',ci:'胡志明市',s:0,v:1,lat:10.795,lng:106.7102},
+{n:'Noiz Architects',co:'日本',ci:'東京',s:2,v:0,lat:35.6531,lng:139.6717},
+{n:'Esumi Atlier 江角アトリエ',co:'日本',ci:'其他',s:1,v:0,lat:36.2159,lng:138.2686},
+{n:'五十嵐淳建築設計事務所',co:'日本',ci:'北海道',s:4,v:0,lat:43.0641,lng:141.3503},
+{n:'雲南省城鄉規劃設計研究院',co:'中國',ci:'雲南',s:1,v:0,lat:25.0134,lng:102.7111},
+{n:'丁尺建築師事務所',co:'台灣',ci:'台南',s:3,v:3,lat:23.027,lng:120.2447},
+{n:'即作建築 MINOR lab',co:'中國',ci:'北京',s:1,v:0,lat:39.9137,lng:116.4054},
+{n:'増田信吾＋大坪克亘建築師事務所',co:'日本',ci:'東京',s:1,v:0,lat:35.6593,lng:139.6353},
+{n:'周祖珍建築師事務所',co:'台灣',ci:'台北',s:0,v:1,lat:25.0389,lng:121.5869},
+{n:'黎光樺建築師事務所',co:'台灣',ci:'台南',s:1,v:1,lat:23.0107,lng:120.2442},
+{n:'山本理顕設計工場',co:'日本',ci:'橫濱',s:2,v:1,lat:35.4343,lng:139.6155},
+{n:'張瑪龍陳玉霖聯合建築師事務所 MAYU Architects',co:'台灣',ci:'高雄',s:12,v:0,lat:22.6564,lng:120.3167},
+{n:'BAU Arquitectura',co:'Spain',ci:'其他',s:0,v:0,lat:40,lng:-3.6759},
+{n:'嶼山工房 Atelier Or',co:'台灣',ci:'台北',s:0,v:0,lat:25.0056,lng:121.5834},
+{n:'陳永川建築師事務所',co:'台灣',ci:'台中',s:0,v:1,lat:24.1274,lng:120.6907},
+{n:'ON design partners',co:'日本',ci:'橫濱',s:2,v:0,lat:35.4195,lng:139.6457},
+{n:'永山祐子建築設計 YUKO NAGAYAMA ASSOCIATES',co:'日本',ci:'東京',s:1,v:0,lat:35.6622,lng:139.6213},
+{n:'平井政俊建築設計事務所 Masatoshi Hirai Architects Atelier',co:'日本',ci:'東京',s:4,v:0,lat:35.6551,lng:139.6397},
+{n:'Stu/D/O Architects',co:'泰國',ci:'曼谷',s:1,v:0,lat:13.7528,lng:100.4767},
+{n:'大玗設計+陳冠瑋建築師事務所',co:'台灣',ci:'台南',s:1,v:1,lat:23.0058,lng:120.2506},
+{n:'HAS design and research',co:'泰國',ci:'曼谷',s:2,v:1,lat:13.7559,lng:100.5015},
+{n:'AECOM 北京',co:'中國',ci:'北京',s:1,v:0,lat:39.8833,lng:116.3833},
+{n:'雨耕聯合設計顧問有限公司/雨耕建築師事務所',co:'台灣',ci:'台東',s:1,v:2,lat:22.7315,lng:121.1496},
+{n:'北京張永和非常建築設計事務所',co:'中國',ci:'北京',s:1,v:0,lat:39.8996,lng:116.3852},
+{n:'all(zone)',co:'泰國',ci:'曼谷',s:2,v:1,lat:13.7356,lng:100.5087},
+{n:'王銘鴻建築師事務所 WAA',co:'台灣',ci:'台中',s:1,v:1,lat:24.1752,lng:120.6689},
+{n:'曾永信建築師事務所（Q-LAB?）',co:'台灣',ci:'台南',s:6,v:0,lat:22.9962,lng:120.1981},
+{n:'謝英俊建築師事務所',co:'台灣',ci:'南投',s:2,v:1,lat:23.9136,lng:120.7132},
+{n:'姜樂靜建築師事務所',co:'台灣',ci:'台中',s:2,v:0,lat:24.1244,lng:120.6511},
+{n:'N/A nikolova/aarsø',co:'Denmark',ci:'Copenhagen',s:3,v:0,lat:55.6873,lng:12.5664},
+{n:'田中央聯合建築師事務所 Fieldoffice Architects',co:'台灣',ci:'宜蘭',s:33,v:6,lat:24.694,lng:121.7626},
+{n:'打開聯合文化創意有限公司',co:'台灣',ci:'台南',s:3,v:0,lat:22.9983,lng:120.2112},
+{n:'玖柒聯合設計有限公司 97 Studio 雲南',co:'中國',ci:'雲南',s:1,v:0,lat:25.0518,lng:102.7016},
+{n:'眾建築（北京PAO）',co:'中國',ci:'北京',s:1,v:0,lat:39.8749,lng:116.382},
+{n:'原地建築',co:'中國',ci:'北京',s:1,v:0,lat:39.8956,lng:116.3866},
+{n:'十時建築團隊 NONE TO TEN ARCHITECTS',co:'台灣',ci:'台中',s:0,v:1,lat:24.1611,lng:120.6688},
+{n:'中村拓志＆NAP建築設計事務所',co:'日本',ci:'東京',s:1,v:0,lat:35.6598,lng:139.6561},
+{n:'梁慶源沈鈺峰聯合建築師事務所',co:'台灣',ci:'高雄',s:0,v:0,lat:22.6102,lng:120.2985},
+{n:'趙揚建築工作室',co:'中國',ci:'雲南',s:5,v:2,lat:25.0654,lng:102.7043},
+{n:'元鼎建築師事務所',co:'台灣',ci:'台中',s:0,v:1,lat:24.1755,lng:120.6663},
+{n:'Helsinki Zürich Office Ltd.',co:'Finland',ci:'Helsinki',s:11,v:1,lat:60.1491,lng:24.9176},
+{n:'團紀彥建築設計事務所',co:'日本',ci:'東京',s:6,v:0,lat:35.6505,lng:139.6266},
+{n:'仲觀聯合建築師事務所',co:'台灣',ci:'台北',s:3,v:1,lat:25.0242,lng:121.5361},
+{n:'吉村靖孝建築設計事務所',co:'日本',ci:'東京',s:5,v:0,lat:35.665,lng:139.6417},
+{n:'Sher Maker Studio',co:'泰國',ci:'清邁',s:1,v:1,lat:18.7674,lng:98.9804},
+{n:'MIAS Architects',co:'Spain',ci:'Barcelona',s:3,v:0,lat:41.3888,lng:2.1758},
+{n:'OH DEAR studio',co:'台灣',ci:'台南',s:0,v:1,lat:22.9888,lng:120.2247},
+{n:'共感地景創作 ArchiBlur Lab',co:'台灣',ci:'台南',s:2,v:0,lat:22.9797,lng:120.2317},
+{n:'軸組聯合建築師事務所',co:'台灣',ci:'台中',s:0,v:1,lat:24.1742,lng:120.6479},
+{n:'OOIIO Arquitectura',co:'Spain',ci:'Madrid',s:12,v:4,lat:40.4138,lng:-3.7257},
+{n:'查少峪建築空間研究室',co:'台灣',ci:'台南',s:3,v:10,lat:22.9997,lng:120.2467},
+{n:'究境聯合建築師事務所 office aaa',co:'台灣',ci:'台中',s:4,v:1,lat:24.158,lng:120.6978},
+{n:'王銘顯建築師事務所',co:'台灣',ci:'台中',s:2,v:0,lat:24.1704,lng:120.6459},
+{n:'Brunerie & Irissou Architectes',co:'France',ci:'其他',s:1,v:0,lat:46.6201,lng:1.8951},
+{n:'互助營造',co:'台灣',ci:'台北',s:0,v:1,lat:25.0608,lng:121.5441},
+{n:'境衍設計+林柏陽建築師事務所',co:'台灣',ci:'台北',s:5,v:2,lat:25.0134,lng:121.5726},
+{n:'大藏聯合建築師事務所',co:'台灣',ci:'雲林',s:6,v:1,lat:23.7076,lng:120.4057},
+{n:'大山開發建築師事務所/大山空間設計',co:'台灣',ci:'台南/高雄',s:5,v:3,lat:22.7737,lng:120.3192},
+{n:'台灣世曦工程顧問',co:'台灣',ci:'台北/台中',s:0,v:0,lat:24.6199,lng:121.1098},
+{n:'九典聯合建築師事務所 (南所)',co:'台灣',ci:'台南',s:5,v:5,lat:22.9869,lng:120.2435},
+{n:'Ensamble Studio',co:'Spain',ci:'Madrid',s:6,v:1,lat:40.4345,lng:-3.6757},
+{n:'趙奕翔建築師事務所',co:'台灣',ci:'台北',s:0,v:1,lat:25.0441,lng:121.545},
+{n:'陳昆豐建築師事務所',co:'台灣',ci:'台北',s:0,v:0,lat:25.0311,lng:121.5564},
+{n:'無有建築',co:'台灣',ci:'台北',s:0,v:0,lat:25.0452,lng:121.5478},
+{n:'柏成設計 JC. Architecture & Design',co:'台灣',ci:'台北',s:1,v:1,lat:25.0456,lng:121.5581},
+{n:'OPEN建筑事务所',co:'中國',ci:'北京',s:1,v:0,lat:39.8903,lng:116.4042},
+{n:'C+A - Coelacanth and Associates (CAt)',co:'日本',ci:'東京',s:3,v:0,lat:35.6991,lng:139.6299},
+{n:'Gianluca Milesi Architecture Studio',co:'Italy',ci:'Milan',s:2,v:0,lat:45.4887,lng:9.1841},
+{n:'德豐木業',co:'台灣',ci:'南投',s:0,v:1,lat:23.8896,lng:120.6676},
+{n:'虎衛營文史工作室',co:'台灣',ci:'台南',s:0,v:1,lat:22.9943,lng:120.2382},
+{n:'Boyarsky Murphy Architects',co:'UK',ci:'London',s:11,v:2,lat:51.4909,lng:-0.1011},
+{n:'姚仁喜｜大元建築工場',co:'台灣',ci:'台北',s:4,v:0,lat:25.0444,lng:121.5582},
+{n:'MVRDV',co:'Netherlands',ci:'Rotterdam',s:0,v:0,lat:51.9183,lng:4.4487},
+{n:'致正建筑工作室',co:'中國',ci:'上海',s:1,v:0,lat:31.2414,lng:121.4518},
+{n:'偶得設計有限公司',co:'台灣',ci:'台中',s:0,v:0,lat:24.1336,lng:120.6716},
+{n:'ASWA(Architectural Studio of Work - Aholic)',co:'泰國',ci:'曼谷',s:6,v:1,lat:13.7591,lng:100.5084},
+{n:'叁一建築師事務所',co:'台灣',ci:'台北',s:0,v:1,lat:25.0621,lng:121.567},
+{n:'王瑞婷建築師事務所',co:'台灣',ci:'台北',s:0,v:0,lat:25.0444,lng:121.536},
+{n:'耕薪建設｜耕建築',co:'台灣',ci:'台北',s:0,v:0,lat:25.0113,lng:121.5947},
+{n:'鄭智元建築師事務所',co:'台灣',ci:'台北',s:0,v:0,lat:25.0293,lng:121.5831},
+{n:'林君安建築師事務所',co:'台灣',ci:'台北',s:0,v:0,lat:25.0418,lng:121.5376},
+{n:'吳克修建築師事務所',co:'台灣',ci:'高雄',s:0,v:0,lat:22.6179,lng:120.3288},
+{n:'陳廷杰建築師事務所',co:'台灣',ci:'台北',s:0,v:0,lat:25.0482,lng:121.562},
+{n:'AUD+城市創合設計事務所',co:'台灣',ci:'台北',s:0,v:0,lat:25.0365,lng:121.591},
+{n:'磊德設計室內裝修工程有限公司',co:'台灣',ci:'台北',s:0,v:0,lat:25.0419,lng:121.5913},
+{n:'楊天柱建築師事務所',co:'台灣',ci:'台北',s:0,v:0,lat:25.0147,lng:121.5556},
+{n:'陳俊宏建築師事務所',co:'台灣',ci:'台北',s:0,v:0,lat:25.0587,lng:121.5716},
+{n:'黃冠中建築師事務所',co:'台灣',ci:'高雄',s:0,v:0,lat:22.6,lng:120.3224},
+{n:'台北國際聯合建築師事務所',co:'台灣',ci:'台北',s:0,v:0,lat:25.0538,lng:121.568},
+{n:'趙文蔚建築師事務所',co:'台灣',ci:'台中',s:0,v:0,lat:24.1401,lng:120.7015},
+{n:'劉培森建築師事務所',co:'台灣',ci:'台北',s:0,v:0,lat:25.0449,lng:121.5713},
+{n:'Henning Larsen',co:'Denmark',ci:'Copenhagen',s:0,v:0,lat:55.674,lng:12.5833},
+{n:'周夢龍建築師事務所 (PGA周簡建築師事務所)',co:'台灣',ci:'台北',s:0,v:0,lat:25.053,lng:121.5559},
+{n:'三才和建築師事務所',co:'台灣',ci:'台中',s:0,v:0,lat:24.1689,lng:120.6459},
+{n:'大雋聯合建築師事務所',co:'台灣',ci:'台中',s:0,v:0,lat:24.166,lng:120.6617},
+{n:'之物建築 Thinklab Architects',co:'台灣',ci:'高雄',s:2,v:0,lat:22.6082,lng:120.2832},
+{n:'侯林設計 Studio HOU x LIN',co:'台灣',ci:'高雄',s:0,v:0,lat:22.647,lng:120.3001},
+{n:'鄭采和建築師事務所',co:'台灣',ci:'桃園',s:0,v:0,lat:24.9666,lng:121.3097},
+{n:'大瀚建築師事務所',co:'台灣',ci:'台北',s:0,v:0,lat:25.0551,lng:121.5513},
+{n:'之間建築工作室',co:'中國',ci:'雲南',s:2,v:0,lat:25.061,lng:102.7086},
+{n:'MAD Architects 馬岩松',co:'中國',ci:'北京',s:1,v:0,lat:39.8938,lng:116.4018},
+{n:'家琨建築',co:'中國',ci:'成都',s:1,v:0,lat:30.5744,lng:104.047},
+{n:'小堀哲夫建築設計事務所 Tetsuo Kobori Architects',co:'日本',ci:'東京',s:1,v:0,lat:35.6774,lng:139.6482},
+{n:'蘆田暢人建築設計事務所',co:'日本',ci:'東京',s:1,v:0,lat:35.6922,lng:139.6219},
+{n:'スズキ建築設計事務所',co:'日本',ci:'其他',s:1,v:0,lat:36.206,lng:138.2569},
+{n:'Matters Arkitekter',co:'Denmark',ci:'Copenhagen',s:1,v:0,lat:55.7012,lng:12.5965},
+{n:'NIO architecten / NIO +DC',co:'Netherlands',ci:'Rotterdam',s:3,v:0,lat:51.9468,lng:4.4902},
+{n:'陳章安聯合建築師事務所',co:'台灣',ci:'台北',s:0,v:1,lat:25.0081,lng:121.5471},
+{n:'築築空間室內裝修有限公司',co:'台灣',ci:'台中',s:0,v:1,lat:24.171,lng:120.6692},
+{n:'衍寬聯合建築師事務所',co:'台灣',ci:'台南',s:0,v:1,lat:22.9917,lng:120.2202},
+{n:'有限会社Tommy’s Works',co:'日本',ci:'東京',s:0,v:1,lat:35.6906,lng:139.6732},
+{n:'毛森江建築工作室',co:'台灣',ci:'台南',s:0,v:1,lat:22.9892,lng:120.2015},
+{n:'安鼎國際工程公司',co:'台灣',ci:'台南',s:0,v:1,lat:23.029,lng:120.2282},
+{n:'UHA（Upton-Hansen Architects）',co:'UK',ci:'London',s:6,v:0,lat:51.5169,lng:-0.1372},
+{n:'RCR Arquitectes',co:'Spain',ci:'其他',s:1,v:0,lat:39.9886,lng:-3.7144},
+{n:'Chiangmai Life Architects',co:'泰國',ci:'清邁',s:1,v:0,lat:18.7891,lng:99.0004},
+{n:'瀚亞設計 ARCHASIA DESIGN GROUP',co:'台灣',ci:'台北',s:0,v:0,lat:25.0096,lng:121.5533},
+{n:'Urban Power',co:'Denmark',ci:'Copenhagen',s:1,v:0,lat:55.6675,lng:12.5564},
+{n:'PLP Architecture',co:'UK',ci:'London',s:1,v:0,lat:51.5037,lng:-0.1099},
+{n:'Benedetta Tagliabue – EMBT',co:'Spain',ci:'Barcelona',s:1,v:0,lat:41.375,lng:2.1533},
+{n:'UNStudio',co:'中國',ci:'上海',s:1,v:0,lat:31.2327,lng:121.455},
+{n:'羅宇杰工作室 LUO studio',co:'中國',ci:'北京',s:5,v:0,lat:39.8994,lng:116.3918},
+{n:'地方建築 behet bondzio lin architekten',co:'台灣',ci:'台中',s:2,v:0,lat:24.1765,lng:120.6598},
+{n:'Lipsky+Rollet architecture & environment',co:'France',ci:'Paris',s:1,v:0,lat:48.8339,lng:2.3589},
+{n:'Urbanitree',co:'Spain',ci:'Barcelona',s:2,v:0,lat:41.4026,lng:2.1856},
+{n:'IMO Architecture+Design',co:'台灣',ci:'台北',s:2,v:0,lat:25.052,lng:121.5839},
+{n:'Estudio ALA',co:'Mexico',ci:'Guadalajara',s:1,v:0,lat:20.6985,lng:-103.3585}
+];
+
+const ADDR = {
+'Design 1st 日本總部':'〒606-8363 京都市左京区和国町 407-1-37-4',
+'株式会社メガ Méga':'京都市左京区高野清水町71',
+'OASIStudio 常式建築師事務所':'宜蘭縣宜蘭市泰山里泰山路211巷37號',
+'禾磊建築 Architerior Architects':'台北市信義區光復南路445號2樓之1',
+'清水建築工坊':'台中市西屯區華美西街二段311號3樓-3',
+'十一事務所 XRANGE':'臺北市中正區光復里博愛路53號4樓',
+'東木空間設計':'台南市東區慶東街123號',
+'大璟聯合建築師事務所JYCArchitects+DCDAssociates':'台中市西區忠明南路499號12號樓之一',
+'本土設計研究中心':'北京市車公庄大街19號院6號樓二～三層',
+'Atelier Bow-Wow':'8-79 Suga-cho, Shinjuku-ku, Tokyo 160-0018 Japan',
+'驚蟄國際 AYDesign':'台灣臺北市士林區德華里文昌路235號',
+'孫立和建築師事務所':'台北市松山區民生東路五段138巷9號6樓之一',
+'九穗聯合建築師事務所':'台南市永康區小東路679號6樓',
+'關惠尤建築師事務所':'桃園市中壢區普忠里新中北路536-1號',
+'立 聯合建築師事務所':'臺中市西屯區華美西街二段311號5樓之3',
+'一界設計 EDGE':'重庆两江新区平安财富中心B座503',
+'境向聯合建築師事務所':'台北市中山區中山北路三段47號7樓',
+'Ashton Porter Architects':'11 Second Ave, Bush Hill Park, Enfield, London EN1 1BT',
+'楊士正建築師事務所/赫陽建築 IHES Design':'台南市中西區南寧街70號',
+'大尺建築＋郭旭原聯合建築師事務所':'台北市大安區仁愛路四段37號8樓A座',
+'翁廷楷建築師事務所':'台南市安平區永華路二段1178號4樓',
+'十禾建築師事務所':'台北市大同區南芳里迪化街一段261號',
+'竹間聯合建築師事務所 Chien Architects & Associates':'台北市中山區建國北路二段137號14樓',
+'陳柏銘建築師事務所':'台南市安平區建平十四街125號',
+'張雷設計研究':'江蘇省南京市秦淮區絨莊街7號',
+'美港聯合股份有限公司':'臺北市松山區吉祥里光復北路11巷46號12樓',
+'Neri&Hu Design and Research Office 如恩设计研究室':'上海市靜安區膠州路322號31棟',
+'Christian Höller Architekten':'Andreas-Hofer-Straße 27, 6020 Innsbruck',
+'成都常民世紀建築科技有限公司(謝英俊建築師事務所)':'四川省成都市高新區天府三街69號新希望國際B棟320室',
+'李祖原聯合建築師事務所':'台北市松山區民權東路三段178號13樓',
+'宏矩建築師事務所':'金門縣金沙鎮蔡厝351號',
+'Atelier Boronski':'241-21 Hozui-cho, Kamigyo-ku,Kyoto 602 8357',
+'黃毅誠建築師事務所':'臺南市南區文南路51號3樓',
+'AI PLANETWORKS':'Carrer de Provença 339 08037 Barcelona Spain',
+'澤新建築顧問有限公司台灣分公司':'台北市松山區八德路三段74巷14弄17號',
+'東築建築師事務所':'臺南市中西區小西門里府緯街15號',
+'邱文傑建築師事務所':'台北市松山區光復北路165巷29號1樓',
+'虛室亦白國際設計事務所':'新竹市城北街137巷7弄41號',
+'上滕聯合建築師事務所':'台北市中正區三元街238號5號',
+'Bofill Taller de Arquitectura':'Avenida Industria 14 08960 Sant Just Desvern Barcelona, Spain',
+'施忠賢結構技師事務所':'台南市歸仁區中山路三段208號',
+'玖柒聯合設計有限公司 YS SPACEDESIGN / 97 Studio':'台南市北區成功路62號',
+'Openbox Architects':'20 Bupphajit Building, 12th Floor, Silom , Bangrak District North, Sathon, Bangkok 10120',
+'國泰建設':'台北市敦化南路二段218號2樓',
+'水牛建築師事務所':'臺南市後壁區土溝里101-10 號',
+'CEBRA Architecture':'Vesterbro Torv 3, 5,8000 Aarhus, Denmark',
+'所在建築師事務所＋陳亭劭建築師事務所':'桃園市桃園區新埔七街171巷二號一樓',
+'李浚熒建築師事務所':'台中市西區柳川東路二段101號2樓',
+'戴育澤建築師事務所':'台中市南屯區文心路一段218號14F之1',
+'李林建築師事務所 LiLinLab':'臺南市永康區立興街178巷7-5號',
+'大將作聯合建築師事務所 TR&D':'台中市北區館前路19號11樓',
+'有限会社インタースペース Inter-Space':'〒163-0808　東京都新宿区西新宿2-4-1',
+'Redek Design (KMUTT)':'Research and Design Center 15th KX(Knowledge Exchange),KMUTT 110/1 Krung Thonburi Road,Banglumphulung Khlong Sun ,Bangkok10600',
+'WHAT architecture':'Unit 37 Containerville, 35 Corbridge Crescent, London E2 9EZ',
+'陳哲生建築師事務所':'台東縣台東市正氣北路1279-3號',
+'金以容/林弘壹/朱弘楠建築師事務所':'臺北市中山區力行里南京東路三段188號7樓',
+'北京市多维度建筑咨询有限公司':'中國北京市朝阳区百子湾路16号百子园5号',
+'RSAA, GmbH（RS associated architects）':'北京市朝陽區建外SOHO B座2107室',
+'DNA Barcelona Architects':'Gran Via de les Corts Catalanes 794, 08013 Barcelona, Spain',
+'CAZA Carlos Arnaiz Architects':'55 Washington St, Suite 701Brooklyn Ny 11201',
+'乘園建築師事務所':'台南市東區裕孝路113號2F',
+'軟設計建築研究室':'台中市西屯區台灣大道二段902號',
+'九典聯合建築師事務所（北所）':'台北市中山區中山北路三段47號8樓',
+'林雅茵建築師事務所（查到是在台南）':'台中市北屯區青島路四段7號',
+'大元設計咨詢有限公司 (大元上海分部)':'上海市長寧區延安西路1160號9樓901室',
+'上海旭可建築設計有限公司':'上海市杨浦区平凉路2241号智慧坊9号楼5层502室',
+'古爵誌建築師事務所':'台北市信義區基隆路一段380號4樓',
+'盧俊廷建築師事務所 CTLU':'台北市士林區德行東路232號3樓',
+'涂志明建築師事務所':'嘉義縣朴子市安福里文明路97號',
+'台灣大林組營造股份有限公司':'臺北市松山區長安東路二段225號C棟合庫金控大樓2樓',
+'本埠設計/蔡嘉豪建築師事務所 B+P Architects':'台北市萬華區環河南路二段133號',
+'繼光工務所＋吳建志賴人碩聯合建築師事務所':'台中市中區繼光街55-1號',
+'Perrault Architecture':'6, rue Bouvier 75011 Paris',
+'元根建築工房':'台南市安平區世平路276號',
+'久舍營造工作室':'中国浙江省杭州市亚洲城花园20幢',
+'黃明威建築師事務所＋撃壤設計':'台中市西區公益路52號12樓-5',
+'群甡聯合建築師事務所':'台南市永康區復國一路616號',
+'否則建築':'上海市普陀區長壽路189號6樓',
+'蔡田田建築師事務所（澳門工程顧問有限公司）':'澳門南灣大馬路325號昌輝大廈1樓A座',
+'綠野國際建築師事務所 GFA':'台北市中正區杭州南路一段143巷32-1號1樓',
+'Philippe Rahm Architectes':'12 RUE CHABANAIS, 75002 PARIS',
+'AECOM 上海':'上海市楊浦區政立路500號7號樓9層',
+'DOSIS':'Fuente del Romero 35 ES-28023 Madrid',
+'力口建築 Studio APL':'台北市大安區復興南路二段197號3樓',
+'LoCa Studio':'C. Mèxic 19 Local N Espai Serrahima - 08004 Barcelona',
+'Robert A.M. Stern Architects, LLP':'One Park Avenue New York, New York 10016',
+'曉房子聯合建築師事務所':'臺南市中西區開山路61號',
+'Josep Ferrando Architecture':'Carrer de Bailèn, 232 bis, 08037 Barcelona',
+'王維仁建築研究室':'香港西營盤高街117號地下',
+'一起設計規劃顧問有限公司':'高雄市左營區自由四路184巷19號4樓之1',
+'和光接物環境建築設計':'台南市中西區開山路235巷19號',
+'TORAFU ARCHITECTS':'〒142-0062　東京都品川区小山 1-9-2-2F',
+'AECOM SG & MY':'300 Beach Road #23-00 The Concourse Singapore, 199555 Singapore',
+'原型結構工程顧問有限公司':'台南市東區中華東路三段44巷7號',
+'坂茂建築設計(Shigeru Ban Architects)':'5-2-4 Matsubara, Setagaya, Tokyo, Japan',
+'CRAB Studio':'99-100 Turnmill Street.London, EC1M SQP',
+'和築建築師事務所':'新北市永和區光明里福和路184號3樓之1',
+'黃克翊建築師事務所':'東區衛國街106巷17弄16號',
+'CLDS(磊德設計LDS)':'北京朝阳区西 大望路33号大旸楼一单元201室',
+'平田晃久建築設計事務所 Akihisa Hirata Architecture Office':'〒106-0031 東京都港区西麻布2-8-13',
+'BeAr Architects':'Travesia Tiboli 17, Bilbao, Spain 48007',
+'土上工作室 onearthstudio':'北京市西區展覽路1號北京建築大學建築與城市規劃學院100044',
+'Coffey Architects':'104-110 Goswell Rd., London EC1V 7DH英國',
+'白洋建築設計工作室':'重慶市沙坪壩區大學城北路92號龍湖U城1-1單元2606室',
+'清華大學建築設計研究院':'北京市海淀區清華大學設計中心樓412室',
+'手塚建筑研究所 Tezuka Architects':'東京都世田谷区等々力1-19-9-3F',
+'小智研發股份有限公司 MINIWIZ':'臺北市大安區敦化南路二段97號',
+'陸昭雄建築師事務所':'新北市板橋區文化路一段30號6F 603室',
+'場域設計&場域聯合建築師事務所':'台北市大安區忠孝東路三段192號2樓之2',
+'元宏聯合建築師事務所':'臺北市松山區松基里民生東路三段100號10樓',
+'太研規劃設計顧問有限公司':'台北市萬華區西園路一段278號4樓',
+'劉禹伶建築師事務所。喬田室內設計':'嘉義市東區安和街96號',
+'潤建築工作室':'上海市關山路169號2303室',
+'千葉学建築計画事務所':'東京都涉谷區神宮前3-1-25 神宮前IKビル3F',
+'直向建筑':'北京市朝阳区工人体育场北路4号22号楼409室，100027',
+'Camp Design inc.':'〒180-0004 東京都武蔵野市吉祥寺本町',
+'保坂猛建築都市設計事務所 TAKESHI HOSAKA architects':'东京都新宿区东新宿7丁目20-10 1F 160-0022',
+'de baes & associates':'de Stassartstraat 117 1050 Brussels',
+'前田紀貞建築事務所(前田工作室城市建築)':'東京都世田谷區西條7-7-20',
+'工二建築 HIIarchitects':'臺南市南區府南里大成路二段143巷61號',
+'黃宜清建築師事務所':'台南市佳里區佳里興526號',
+'考工記工程顧問有限公司 Origin Architects & Planners':'台中市北區忠太東路55-1號2樓C室',
+'建學建築与工程设计所有限公司 杭州分公司':'浙江省杭州市上城區白雲路24號101室',
+'大磊聯合建築師事務所 + 石昭永建築師事務所 *':'台南市東區德光街15巷1號',
+'株式会社 SUEP / Hirokazu Suemitsu + Yoko Suemitsu':'東京都世田谷区等々力2-16-3 301',
+'御手洗龍建築設計事務所':'〒153-0062 Tokyo, Meguro City, Mita, 2 Chome−3−20 伊藤ビル 3F',
+'沈庭增建築師事務所':'台北市廈門街123巷8號1樓',
+'隈研吾建築都市設計事務所(KENGO KUMA & ASSOCIATES)':'2 Chome-24-8 Minamiaoyama, Minato City, Tokyo 107-0062日本',
+'藤本壮介建築設計事務所 (Sou Fujimoto Architects)':'日本東京都江東區越中島2丁目1-38',
+'Reiser+Umemoto, RUR Architecture DPC':'124 E 124th St, Floor 3 New York, NY 10035',
+'北京土人景观与建筑规划设计研究院':'中國北京市海淀區清華同坊B座25樓',
+'台灣餘弦建築師事務所':'台北市復興南路一段219巷9號3樓',
+'横内敏人建築設計事務所  T. Yokouchi Architect & Associate':'〒606-0026 京都市左京区岩倉長谷町674',
+'Guallart Architects':'Nou de la Rambla 24 pral 08001 Barcelona',
+'張樞建築師事務所':'台北市大安區忠孝東路三段242號4樓之1',
+'方尹萍空間設計':'臺北市中正區仁愛路2段11號3樓',
+'洪大為建築師事務所':'台北市南港區忠孝東路六段269巷4弄21號4樓',
+'TDB arquitectura':'C/ Arimón, 64 Barcelona 08022',
+'Jorge Vidal Studio':'Carrer de Pallars, 147, 4ª, Sant Martí, 08018 Barcelona, 西班牙',
+'森田一弥建築設計事務所':'197 Shizuhara, Sakyo, Kyoto, 601-1121, JAPAN',
+'ASA Studio':'KN 7 ave Kiyovu Kigali, Rwanda',
+'樸木聯合建築師事務所':'台南市東區林森路一段149號8樓',
+'都市山葵/方瑋建築師事務所':'台南市東區怡東路86巷7號',
+'皇苑建設':'高雄市鼓山區龍水里美術東五路178號',
+'張鶴齡建築師事務所':'高雄市苓雅區福安路417號',
+'中川エリカ建築設計事務所(Erika Nakagawa Office)':'〒158-0098 世田谷区上用賀4-34-1-308',
+'十彥建築師事務所':'臺北市松山區敦化里敦化南路1段21號11樓之3',
+'長谷川豪建築設計事務所':'162-0843 東京都新宿区市谷田町 3-3',
+'Q-Lab':'台北市大安區敦化南路二段182號10樓',
+'潘冀聯合建築師事務所':'台北市大安區仁愛路三段118巷12弄21號',
+'石上純也建築設計事務所':'日本東京都澀谷區富谷 1 丁目 30 番 25 號',
+'Sino Pacific Construction Consultancy Co., LTD':'801 Nguyen Van Linh, Tan Phu, Quan 7, 胡志明市, Vietnam',
+'Noiz Architects':'日本〒150-0022 Tokyo, Shibuya, Ebisuminami, 2 Chome−13−9 美芳ビル 3F',
+'Esumi Atlier 江角アトリエ':'〒693-0031 島根縣出雲市古志町下新宮2571',
+'五十嵐淳建築設計事務所':'北海道札幌市中央區大通西15丁目3-6 土井ビル 3階',
+'雲南省城鄉規劃設計研究院':'雲南省昆明市西山區滇池路1177號',
+'丁尺建築師事務所':'台南市東區勝利路52巷112號1樓',
+'即作建築 MINOR lab':'北京市東城區郎家胡同16號',
+'増田信吾＋大坪克亘建築師事務所':'1/F Tsukui Building,10-9,4-Otsuka,Bunkyou-ku,Tokyo #112-0012, Japan',
+'周祖珍建築師事務所':'台北市大安區新生南路二段2號12樓-1',
+'黎光樺建築師事務所':'台南市東區東寧路22號',
+'山本理顕設計工場':'221-0843 神奈川県横浜市神奈川区松ヶ丘37-1',
+'張瑪龍陳玉霖聯合建築師事務所 MAYU Architects':'高雄市苓雅區四維三路6號16樓之1',
+'BAU Arquitectura':'C/ la Luz, 1 (Local A), 50006, Zaragoza',
+'嶼山工房 Atelier Or':'台北市中山區敬業一路162號2樓',
+'陳永川建築師事務所':'台中市大里區中湖路22號',
+'ON design partners':'〒231-0012 横浜市中区相生町3-60泰生ビル2F',
+'永山祐子建築設計 YUKO NAGAYAMA ASSOCIATES':'東京都杉並区桃井1-39-1',
+'平井政俊建築設計事務所 Masatoshi Hirai Architects Atelier':'MONPRE DAIKANYAMA 1F-A, 6-7 Sarugaku-cho, Shibuya-ku, Tokyo, 150-0033, JAPAN',
+'Stu/D/O Architects':'23/34-35,Trimitr Rord,Taladnoi,Samphantawong,10100,Bangkok,Thailand',
+'大玗設計+陳冠瑋建築師事務所':'台南市中西區臨安路一段226號',
+'HAS design and research':'604/186, Soi. Phetkasem 92/1, Phetkasem Road, Bangkhae, Bangkok 10160, Thailand',
+'AECOM 北京':'北京市朝陽區建國路81號華貿中心1座24層',
+'雨耕聯合設計顧問有限公司/雨耕建築師事務所':'台東市中興路一段396巷6號950',
+'北京張永和非常建築設計事務所':'北京市东城区香河园街1号院，万国城，9号楼三层',
+'all(zone)':'120/7-8 fl.4-5th Sukhumvit 49 (Klang) Klongtan Nua, Vadhana,Bangkok 10110, Thailand',
+'王銘鴻建築師事務所 WAA':'台中市西區忠明南路40號8樓',
+'曾永信建築師事務所（Q-LAB?）':'台南：台南市中西區永福路一段189號6樓C2\n台北：臺北市大安區敦化南路二段182號10樓',
+'謝英俊建築師事務所':'南投縣魚池鄉日月村伊達卲路40號',
+'姜樂靜建築師事務所':'台中市西屯區台灣大道二段902號3樓',
+'N/A nikolova/aarsø':'Falkoner Allé 47 1tv,  2000 Frederiksberg Copenhagen, Denmark',
+'田中央聯合建築師事務所 Fieldoffice Architects':'宜蘭縣宜蘭市建業路428號',
+'打開聯合文化創意有限公司':'台南市中西區康樂街336號',
+'玖柒聯合設計有限公司 97 Studio 雲南':'雲南省昆明市五華區普吉路47號<M60創意園>紅區16棟',
+'眾建築（北京PAO）':'北京市西城區笤帚胡同37號10031',
+'原地建築':'北京市海淀區北四環西路68號左岸工社716',
+'十時建築團隊 NONE TO TEN ARCHITECTS':'台中市南屯區大墩七街329號',
+'中村拓志＆NAP建築設計事務所':'ZIP 153-0063 7F Meguro Yamate Place bldg. 2-10-11 Meguro, Meguro-ku, Tokyo. Japan',
+'梁慶源沈鈺峰聯合建築師事務所':'高雄市鼓山區明誠三路689號17F',
+'趙揚建築工作室':'云南省大理白族自治州大理镇山水间一期画眉3-3-102',
+'元鼎建築師事務所':'臺中市西屯區大墩20街116號4樓之2(事務所網站維護中無法確認)',
+'Helsinki Zürich Office Ltd.':'Väinämöisenkatu 19a 00100 Helsinki Finland',
+'團紀彥建築設計事務所':'東京都港區三田1-11-19小宮ビル1階',
+'仲觀聯合建築師事務所':'台北市大安區仁愛路三段25號2樓之一；台北市大安區仁愛路3段29號8樓之一',
+'吉村靖孝建築設計事務所':'169-0051東京都新宿区西早稲田2-17-33-104',
+'Sher Maker Studio':'122/164  M.6  SUTHEP DISTRICT\nMUANG ,CHIANGMAI , THAILAND  50200',
+'OH DEAR studio':'台南市中西區臨安路一段17號3樓',
+'共感地景創作 ArchiBlur Lab':'台中市北區梅川西路三段39巷18號2樓-9',
+'軸組聯合建築師事務所':'台中市南屯區大墩路192號4樓',
+'OOIIO Arquitectura':'P.º de San Illán, 47, 28019 Madrid, Spain',
+'查少峪建築空間研究室':'台南市中西區建業街37巷23號',
+'究境聯合建築師事務所 office aaa':'台中市中區民族路208號2樓',
+'王銘顯建築師事務所':'台中市北屯區文心路四段468號12樓',
+'Brunerie & Irissou Architectes':'2 Rue de la Poudrière, 81000 Albi, 法國',
+'互助營造':'台北市中山區中山北路一段27號15樓',
+'境衍設計+林柏陽建築師事務所':'台北：台北市大同區重慶北路三段152巷20號\n新竹：新竹市東區建功一路70巷18號1樓',
+'大藏聯合建築師事務所':'雲林縣斗六市糖廠55號',
+'大山開發建築師事務所/大山空間設計':'高雄：高雄市苓雅區廣州一街103號\n台南：台南市東區中華東路三段380巷55弄29號',
+'台灣世曦工程顧問':'台北：台北市內湖區陽光街323號　台中；臺中市西區民龍里臺灣大道二段220號6F',
+'九典聯合建築師事務所 (南所)':'台南市東區長榮路三段131號4樓',
+'Ensamble Studio':'C/ Cabo Candeiaria, 9B 28290 Las Rozas, Madrid (SPAIN)',
+'趙奕翔建築師事務所':'台北市松山區民權東路三段142號6樓606室',
+'陳昆豐建築師事務所':'臺北市大同區承德路三段32號6樓',
+'無有建築':'台北市中山區通北街31巷22弄2號',
+'柏成設計 JC. Architecture & Design':'臺北市大安區144號潮州街144號',
+'OPEN建筑事务所':'北京市东城区安定门内大街方家胡同46号院A103',
+'C+A - Coelacanth and Associates (CAt)':'10-3 Hachiyama-cho, Shibuya-ku, Tokyo , Japan 150-0035',
+'Gianluca Milesi Architecture Studio':'Via Leone Pancalo 29, 20124 Milan MI',
+'德豐木業':'南投縣竹山鎮延平一路2號',
+'虎衛營文史工作室':'台南市東區中華東路二段226巷27弄17號18樓',
+'Boyarsky Murphy Architects':'64 Oakley Square, London NW1 1NJ,United Kingdom',
+'姚仁喜｜大元建築工場':'台北市松山區敦化北路168號11樓',
+'MVRDV':'Achterklooster 7 3011 RA Rotterdam, NL',
+'致正建筑工作室':'上海市徐汇区龙腾大道2555-13号',
+'偶得設計有限公司':'台中市南區樹德二巷13號3樓',
+'ASWA(Architectural Studio of Work - Aholic)':'31/1 Phaholyothin Soi 2 PhayathaiBangkok Thailand 1040',
+'叁一建築師事務所':'臺北市文山區興泰里辛亥路四段128-1號5樓',
+'王瑞婷建築師事務所':'臺北市松山區民權東路三段106巷38號4樓',
+'耕薪建設｜耕建築':'台北市松山區八德路三段20號7樓之1',
+'鄭智元建築師事務所':'台北市中山區民生東路三段21號10樓之1',
+'林君安建築師事務所':'台北市大安區仁愛路4段79號14樓',
+'吳克修建築師事務所':'高雄市三民區千秋里中庸街141巷2號4樓',
+'陳廷杰建築師事務所':'台北市內湖區瑞光路605號2樓',
+'AUD+城市創合設計事務所':'台北市仁愛路三段9號6F',
+'磊德設計室內裝修工程有限公司':'臺北市南港區三重路19之3號7樓之3',
+'楊天柱建築師事務所':'台北市中正區杭州南路一段115號4樓之2',
+'陳俊宏建築師事務所':'臺北市松山區東光里南京東路五段63號7號樓之4',
+'黃冠中建築師事務所':'高雄市前金區民生里自強二路170號',
+'台北國際聯合建築師事務所':'台北市松山區復興北路311號10樓',
+'趙文蔚建築師事務所':'台中市西區自治街21巷2號',
+'劉培森建築師事務所':'臺北市松山區精忠里民生東路四段54號11樓之1',
+'Henning Larsen':'Vesterbrogade 76, 4th floor 1620 Copenhagen V  Denmark(總部)',
+'周夢龍建築師事務所 (PGA周簡建築師事務所)':'台北市信義區市民大道六段20號',
+'三才和建築師事務所':'臺中市南區學府路100號',
+'大雋聯合建築師事務所':'台中市西區台灣大道二段536號10樓之1',
+'侯林設計 Studio HOU x LIN':'高雄市鹽埕區江南里大勇路11號駁二共創基地 601室4 F',
+'鄭采和建築師事務所':'桃園市桃園區文明里南華街60號8-6',
+'大瀚建築師事務所':'台北市松山區民生東路四段114號3樓',
+'之間建築工作室':'中國雲南省大理市大理古城上陽和56號',
+'MAD Architects 馬岩松':'中國北京市東城區東四北大街107號',
+'家琨建築':'中國四川省成都市武侯區玉林南路3號1棟2單元6樓',
+'小堀哲夫建築設計事務所 Tetsuo Kobori Architects':'日本〒112-0002 Tokyo, Bunkyo City, Koishikawa, 1 Chome−28−1 小石川桜ビル 7階',
+'蘆田暢人建築設計事務所':'東京都澀谷區猿樂町 2-12 相谷大廈 301',
+'スズキ建築設計事務所':'〒277-0884 千葉県柏市みどり台5-2-8',
+'Matters Arkitekter':'Ewaldsgade 7, 1. sal 2200 København N',
+'NIO architecten / NIO +DC':'Schiedamse Vest 91B, Rotterdam, The Netherlands',
+'陳章安聯合建築師事務所':'台北市大安區敦化南路二段168號4樓',
+'築築空間室內裝修有限公司':'臺中市龍井區東海里藝術街72巷3號',
+'衍寬聯合建築師事務所':'台南市南區金華路二段309號5樓',
+'有限会社Tommy’s Works':'〒176-0001東京都練馬区練馬4-15-23パークサイドハイツ205',
+'毛森江建築工作室':'臺南市安平區建平里慶平路166 號4F之1',
+'安鼎國際工程公司':'臺南市安平區平通里慶平路571號16樓',
+'UHA（Upton-Hansen Architects）':'3 Murphy Street  London, SE1 7FP',
+'RCR Arquitectes':'Carrer Fontanella, 26 17800 Olot, Girona. Spain',
+'Chiangmai Life Architects':'326 Thanon Kan Klong, Nong Kwai, Hang Dong District, Chiang Mai 50230, Thailand',
+'瀚亞設計 ARCHASIA DESIGN GROUP':'台北市八德路三段20號11樓之一',
+'Urban Power':'Torvegade 64, 1400 København, Denmark',
+'PLP Architecture':'The White Chapel Building, 10 Whitechapel High St, London E1 8QS, United Kingdom',
+'Benedetta Tagliabue – EMBT':'Passatge de la Pau 10 bis pral. Barcelona 08002, Spain',
+'UNStudio':'Raffles City, No. 268 Xizang Middle Road',
+'羅宇杰工作室 LUO studio':'北京市朝陽區順白路318藝術區東五-8號',
+'地方建築 behet bondzio lin architekten':'台中市西屯區市政北七路186號19樓之6',
+'Lipsky+Rollet architecture & environment':'21 rue du Tunnel, 75019 Paris, France',
+'Urbanitree':'Carrer Mexic 19, Local H, 08004 Barcelona, Spain',
+'IMO Architecture+Design':'台北市大安區和平東路二段18巷 ',
+'Estudio ALA':'Avenida Maestros 1811, 44260 Guadalajara, Jalisco, Mexico'
+};
+
+const GRAD_QUOTES = [
+  { key: '圖面', quote: '有知道畢業設計需要做到的精細程度，以及對於模型及圖面的操作有進一步的認知' },
+  { key: '軟體', quote: '目前有用到revit、sketchup、enscape、cad，並且有跟其他正職交流他們在設計初期及中後期分別會如何使用這些軟體，可以更好運用在畢設上。' },
+  { key: '模型', quote: '有知道畢業設計需要做到的精細程度，以及對於模型及圖面的操作有進一步的認知' },
+  { key: '效率', quote: '在事務所還是比較像在練習以前學習過的技能，實際上學新東西的時間不多，對設計來說大概只是產出的效率可以提高，考慮的面相可以更周到' },
+  { key: '時間', quote: '在事務所還是比較像在練習以前學習過的技能，實際上學新東西的時間不多，對設計來說大概只是產出的效率可以提高，考慮的面相可以更周到' },
+  { key: '尺度', quote: '在 LoCa Studio 參與跨尺度建築與都市專案，讓我更理解如何將設計概念落實到可行的圖面與空間規劃，這對我畢設在空間布局與細部設計上提供了實務參考。' },
+  { key: '設計思考', quote: '我們事務所很務實，設計思考方面沒有太多的訓練，但是對於工作流程優化以及同事溝通倒是學習的滿多。' },
+  { key: '建模', quote: '目前有用到revit、sketchup、enscape、cad，例如他們初期會先使用sketchup，拉量體方便、上材質也快速，也能比rhino更快出diagram，等平面大致定案後開始放到revit上操作。' },
+  { key: '量體', quote: '例如他們初期會先使用sketchup，拉量體方便、上材質也快速，也能比rhino更快出diagram，等平面大致定案後開始放到revit上操作，檢討尺度並精確化細節。' },
+  { key: '認知', quote: '有知道畢業設計需要做到的精細程度，以及對於模型及圖面的操作有進一步的認知' },
+  { key: '空間規劃', quote: '在 LoCa Studio 參與跨尺度建築與都市專案，讓我更理解如何將設計概念落實到可行的圖面與空間規劃，這對我畢設在空間布局與細部設計上提供了實務參考。' },
+  { key: '溝通', quote: '我們事務所很務實，設計思考方面沒有太多的訓練，但是對於工作流程優化以及同事溝通倒是學習的滿多。' },
+];
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.FIRMS = FIRMS;
+    this.computed = this._computeAll();
+    this.state = { feedbackDraft: '', feedbackSent: false, activeGradQuote: null, hoveredDonutKey: null, selectedYearIdx: null, selectedCountryFilter: null, searchDraft: '' };
+  }
+
+  // FLIP reorder: capture each bar-row's current screen position (keyed by
+  // its href, which is stable per city/country), apply the state change,
+  // then once the new order has painted, animate each row from its old
+  // position back to its new one instead of letting the list just
+  // snap/reflow. Shared by the year tabs and the country-filter clicks.
+  _applyBarUpdate(stateUpdate) {
+    const containerIds = ['top-cities-list', 'top-countries-list'];
+    const firstRectsByContainer = {};
+    containerIds.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const map = new Map();
+      [...el.querySelectorAll('.bar-row')].forEach((row) => {
+        map.set(row.getAttribute('href'), row.getBoundingClientRect());
+      });
+      firstRectsByContainer[id] = map;
+    });
+    this.setState(stateUpdate);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        // Rows are reused between filters, so re-apply each bar's new length.
+        document.querySelectorAll('.bar-fill[data-pct]').forEach((bar) => {
+          bar.style.width = bar.getAttribute('data-pct') + '%';
+        });
+        containerIds.forEach((id) => {
+          const el = document.getElementById(id);
+          const firstRects = firstRectsByContainer[id];
+          if (!el || !firstRects) return;
+          [...el.querySelectorAll('.bar-row')].forEach((row) => {
+            const first = firstRects.get(row.getAttribute('href'));
+            if (!first) return;
+            const last = row.getBoundingClientRect();
+            const dy = first.top - last.top;
+            if (Math.abs(dy) > 0.5) {
+              row.style.transition = 'none';
+              row.style.transform = `translateY(${dy}px)`;
+              requestAnimationFrame(() => {
+                row.style.transition = 'transform .45s cubic-bezier(.2,.7,.2,1)';
+                row.style.transform = '';
+              });
+            }
+          });
+        });
+      });
+    });
+  }
+
+  _selectYear(idx) {
+    this._applyBarUpdate({ selectedYearIdx: idx });
+  }
+
+  _selectCountryFilter(name) {
+    const next = this.state.selectedCountryFilter === name ? null : name;
+    this._applyBarUpdate({ selectedCountryFilter: next });
+  }
+
+  _computeBarsForYear(yearIdx, countryFilter) {
+    const FLAGS = {
+      '台灣': '🇹🇼', '日本': '🇯🇵', '中國': '🇨🇳', 'UK': '🇬🇧', 'Spain': '🇪🇸',
+      'Austria': '🇦🇹', '泰國': '🇹🇭', 'Denmark': '🇩🇰', 'USA': '🇺🇸', '美國': '🇺🇸',
+      '韓國': '🇰🇷', '越南': '🇻🇳', '新加坡': '🇸🇬', '荷蘭': '🇳🇱', '法國': '🇫🇷',
+      '德國': '🇩🇪', '義大利': '🇮🇹', 'Finland': '🇫🇮', 'Mexico': '🇲🇽',
+    };
+    const firms = this.FIRMS;
+    const cityAgg = new Map();
+    const countryAgg = new Map();
+    const cityCountry = new Map();
+    firms.forEach((f) => {
+      const total = f.s + f.v;
+      const val = yearIdx === null ? total : (INTERNS_BY_YEAR[yearIdx][f.n] || 0);
+      if (!cityCountry.has(f.ci)) cityCountry.set(f.ci, f.co);
+      if (!val) return;
+      countryAgg.set(f.co, (countryAgg.get(f.co) || 0) + val);
+      if (countryFilter && f.co !== countryFilter) return;
+      cityAgg.set(f.ci, (cityAgg.get(f.ci) || 0) + val);
+    });
+    const toBars = (map, n, prefix, withFlag) => {
+      const arr = [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
+      const max = arr.length ? arr[0][1] : 1;
+      return arr.map(([name, count]) => ({
+        name,
+        count,
+        pct: Math.round((count / max) * 100),
+        targetId: prefix + '-' + encodeURIComponent(name),
+        flag: withFlag ? (FLAGS[cityCountry.get(name)] || '') : '',
+      }));
+    };
+    return {
+      topCities: toBars(cityAgg, 10, 'city', true),
+      topCountries: toBars(countryAgg, 10, 'country', false).map((c) => Object.assign({}, c, {
+        rowActiveClass: c.name === countryFilter ? 'bar-row-active' : '',
+        selectCountry: (e) => { e.preventDefault(); this._selectCountryFilter(c.name); },
+      })),
+    };
+  }
+
+  _donutSegmentDefs() {
+    // r=54 ring: circumference = 2*pi*54
+    const C = 2 * Math.PI * 54;
+    const raw = [
+      { key: 'helped', pct: 46, color: 'var(--color-accent-700)', label: '有幫助（4–5 分）' },
+      { key: 'neutral', pct: 31, color: 'var(--color-accent-300)', label: '普通（3 分）' },
+      { key: 'low', pct: 23, color: 'var(--color-neutral-200)', label: '較無幫助（1–2 分）' },
+    ];
+    let cursor = 0;
+    return raw.map((seg) => {
+      const length = (seg.pct / 100) * C;
+      const dashoffset = -cursor;
+      cursor += length;
+      return Object.assign({}, seg, {
+        dasharray: length.toFixed(1) + ' ' + (C - length).toFixed(1),
+        dasharrayStart: '0 ' + C.toFixed(1),
+        dashoffset: dashoffset.toFixed(1),
+        onEnter: () => this.setState({ hoveredDonutKey: seg.key }),
+        onLeave: () => this.setState({ hoveredDonutKey: null }),
+      });
+    });
+  }
+
+  _initDonutGrow(tries) {
+    const circles = [...document.querySelectorAll('.donut-seg[data-target-dasharray]')];
+    if (!circles.length) {
+      const n = (tries || 0) + 1;
+      if (n < 40) setTimeout(() => this._initDonutGrow(n), 150);
+      return;
+    }
+    const duration = 1100;
+    const start = performance.now();
+    const parsed = circles.map((c) => {
+      const target = c.getAttribute('data-target-dasharray').split(' ').map(Number);
+      return { el: c, len: target[0], gap: target[1] };
+    });
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      parsed.forEach((p) => {
+        const curLen = p.len * eased;
+        const total = p.len + p.gap;
+        p.el.setAttribute('stroke-dasharray', curLen.toFixed(1) + ' ' + (total - curLen).toFixed(1));
+      });
+      if (t < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  _submitFeedback() {
+    const text = (this.state.feedbackDraft || '').trim();
+    if (!text) return;
+    // The comment is intended to be emailed to the department rather than
+    // stored/displayed on this page — no persistence, just a brief
+    // confirmation that it was sent.
+    this.setState({ feedbackDraft: '', feedbackSent: true });
+    clearTimeout(this._feedbackSentTimer);
+    this._feedbackSentTimer = setTimeout(() => this.setState({ feedbackSent: false }), 4000);
+  }
+
+  _computeAll() {
+    const firms = this.FIRMS;
+    const totalInterns = firms.reduce((a, f) => a + f.s + f.v, 0);
+    const activeFirms = firms.filter((f) => f.s + f.v > 0);
+    const cityAgg = new Map();
+    const countryAgg = new Map();
+    const groupMap = new Map();
+    firms.forEach((f) => {
+      const total = f.s + f.v;
+      cityAgg.set(f.ci, (cityAgg.get(f.ci) || 0) + total);
+      countryAgg.set(f.co, (countryAgg.get(f.co) || 0) + total);
+      if (!groupMap.has(f.co)) groupMap.set(f.co, []);
+      groupMap.get(f.co).push(f);
+    });
+
+    const toBars = (map, n, prefix) => {
+      const arr = [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
+      const max = arr.length ? arr[0][1] : 1;
+      return arr.map(([name, count]) => ({
+        name,
+        count,
+        pct: Math.round((count / max) * 100),
+        targetId: prefix + '-' + encodeURIComponent(name),
+      }));
+    };
+
+    const groups = [...groupMap.entries()]
+      .map(([country, list]) => {
+        const sorted = list.slice().sort((a, b) => (b.s + b.v) - (a.s + a.v));
+        const total = sorted.reduce((a, f) => a + f.s + f.v, 0);
+        const maxFirm = Math.max(1, ...sorted.map((f) => f.s + f.v));
+        const withPct = sorted.map((f) => Object.assign({}, f, {
+          total: f.s + f.v,
+          pct: Math.round(((f.s + f.v) / maxFirm) * 100),
+        }));
+        return {
+          country,
+          count: withPct.length,
+          total,
+          firms: withPct,
+          anchorId: 'country-' + encodeURIComponent(country),
+        };
+      })
+      .sort((a, b) => b.total - a.total);
+
+    // Give the FIRST firm-chip of each city (in render order) a matching
+    // anchor id, so a click on a city's bar jumps straight to it below.
+    const citySeen = new Set();
+    groups.forEach((g) => {
+      g.firms.forEach((f) => {
+        f.detailHref = this._detailHref(f);
+        if (!citySeen.has(f.ci)) {
+          citySeen.add(f.ci);
+          f.cityAnchorId = 'city-' + encodeURIComponent(f.ci);
+        } else {
+          f.cityAnchorId = null;
+        }
+      });
+    });
+
+    return {
+      // Derived from FIRMS; only firms that have hosted interns are counted.
+      kpis: {
+        totalInterns,
+        totalFirms: activeFirms.length,
+        totalCountries: new Set(activeFirms.map((f) => f.co)).size,
+        totalCities: new Set(activeFirms.map((f) => f.ci)).size,
+      },
+      topCities: toBars(cityAgg, 10, 'city'),
+      topCountries: toBars(countryAgg, 10, 'country'),
+      groups,
+    };
+  }
+
+  _setSearchExpanded(expanded) {
+    const label = document.getElementById('nav-search-label');
+    if (label) label.classList.toggle('search-expanded', expanded);
+  }
+
+  // Firms with their own built detail page get linked there; everyone
+  // else goes to the 「資料待更新」 page, which shows the name passed to it.
+  _detailHref(f) {
+    const DETAIL_PAGES = {
+      '田中央聯合建築師事務所 Fieldoffice Architects': '事務所詳細頁-田中央.dc.html',
+      '潘冀聯合建築師事務所': '事務所詳細頁-潘冀.dc.html',
+      '和光接物環境建築設計': '事務所詳細頁-和光接物.dc.html',
+      'CRAB Studio': '事務所詳細頁-CRAB.dc.html',
+      '直向建筑': '事務所詳細頁-直向建築.dc.html',
+      'LoCa Studio': '事務所詳細頁-LoCaStudio.dc.html',
+      '玖柒聯合設計有限公司 YS SPACEDESIGN / 97 Studio': '事務所詳細頁-玖柒.dc.html',
+      '元根建築工房': '事務所詳細頁-元根.dc.html',
+      '九典聯合建築師事務所（北所）': '事務所詳細頁-九典.dc.html',
+      '九典聯合建築師事務所 (南所)': '事務所詳細頁-九典.dc.html',
+      'OOIIO Arquitectura': '事務所詳細頁-OOIIO.dc.html',
+      '驚蟄國際 AYDesign': '事務所詳細頁.dc.html',
+    };
+    return DETAIL_PAGES[f.n]
+      || '事務所詳細頁-待更新.dc.html?' + new URLSearchParams({ n: f.n, city: f.ci, country: f.co });
+  }
+
+  _submitFirmSearch() {
+    const q = (this.state.searchDraft || '').trim().toLowerCase();
+    if (!q) return;
+    const match = this.FIRMS.find((f) => f.n.toLowerCase().includes(q));
+    if (match) window.location.href = this._detailHref(match);
+  }
+
+  componentDidMount() {
+    if (new URLSearchParams(window.location.search).get('skipIntro') !== '1') {
+      document.documentElement.classList.add('scroll-locked');
+    }
+    this._initSkiperScroll();
+    this._initParallax();
+    const themeBtn = document.getElementById('theme-toggle');
+    if (themeBtn && !themeBtn._nckuThemeWired) {
+      themeBtn._nckuThemeWired = true;
+      themeBtn.addEventListener('click', () => { if (window.toggleNckuTheme) window.toggleNckuTheme(); });
+    }
+    // position:fixed nav needs the page content pushed down by its real
+    // rendered height (a sticky nav here breaks once its per-template
+    // wrapper node scrolls past — fixed sidesteps that, but fixed elements
+    // don't reserve layout space themselves, so we measure and publish it).
+    this._syncNavHeight();
+    window.addEventListener('resize', this._syncNavHeight);
+
+    this._tries = 0;
+    this._initMap();
+    this._growBarsTries = 0;
+    this._growBars();
+    this._initKpiCountUp(); // must run before _playIntro, which starts it
+    this._playIntro();
+    this._initWordcloudReveal();
+    this._initDonutGrow();
+  }
+
+  _initWordcloudReveal(tries) {
+    // Streamed/re-rendered DC markup means the .wordcloud-dynamic node an
+    // IntersectionObserver was bound to at mount time can get swapped out
+    // before it ever scrolls into view, silently leaving the cloud stuck
+    // at opacity:0 forever. Skip viewport-detection entirely — retry
+    // (like _growBars does) until the nodes exist, then just reveal them;
+    // the pop-in/stagger animation still plays on first paint.
+    const clouds = [...document.querySelectorAll('.wordcloud-dynamic')];
+    if (!clouds.length) {
+      const n = (tries || 0) + 1;
+      if (n < 40) setTimeout(() => this._initWordcloudReveal(n), 150);
+      return;
+    }
+    clouds.forEach((el) => el.classList.add('cloud-in-view'));
+  }
+
+  _initKpiCountUp() {
+    // The hero grid sits fully in-viewport under the intro curtain from the
+    // very first frame, so an IntersectionObserver fires (and finishes)
+    // while it's still hidden. Instead, expose a start fn and trigger it
+    // from _playIntro once the curtain has actually cleared.
+    // Built lazily at call time (not captured once here) for the same
+    // reason the atlas-title chars are — DC streaming can still be
+    // replacing #hero-kpi-grid's DOM after this mount callback runs, which
+    // would leave an earlier-built closure pointing at detached nodes and
+    // silently no-op the whole count-up.
+    this._runHeroCountUp = () => this._makeKpiCountUp('hero-kpi-grid')();
+    // Built lazily (from _playIntro, right when it's about to reveal)
+    // rather than once here — DC streaming can still be replacing/settling
+    // #atlas-title's DOM after this mount callback runs, which would leave
+    // an earlier-built closure pointing at a now-detached element.
+    this._runAtlasReveal = () => {
+      const reveal = this._buildAtlasChars();
+      reveal();
+    };
+    this._wireHoldEnterButton();
+  }
+
+  _lockScrollAboveMap() {
+    const mapWrap = document.getElementById('firm-map-hero-wrap');
+    const heroWrap = document.getElementById('hero-section') || mapWrap?.previousElementSibling;
+    if (!mapWrap) return;
+    // Hero leaves the flow entirely — the map is now the top of the page,
+    // so "scrolling back up" simply has nowhere further to go (top: 0 IS
+    // the top of the map). No scroll-clamping needed once it's gone.
+    if (heroWrap) heroWrap.style.display = 'none';
+  }
+
+  _wireHoldEnterButton() {
+    const wrap = document.getElementById('hold-enter-wrap');
+    const btn = document.getElementById('hold-enter-btn');
+    const ring = document.getElementById('hold-ring');
+    const icon = document.getElementById('hold-icon');
+    if (!wrap || !btn || !ring) return;
+    const FULL = 194.8;
+    const HOLD_MS = 800;
+    let raf = null;
+    let start = null;
+
+    this._showHoldEnterButton = () => {
+      wrap.style.opacity = '1';
+    };
+
+    const setOffset = (v) => ring.setAttribute('stroke-dashoffset', String(v));
+
+    const cancel = () => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = null;
+      start = null;
+      ring.style.transition = 'stroke-dashoffset .25s ease';
+      setOffset(FULL);
+      ring.style.stroke = 'var(--color-accent-700)';
+    };
+
+    const tick = (now) => {
+      if (start === null) start = now;
+      const t = Math.min(1, (now - start) / HOLD_MS);
+      setOffset(FULL * (1 - t));
+      if (t < 1) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        // Held the full duration: confirm.
+        icon.style.transform = 'scale(1.25)';
+        ring.style.stroke = 'var(--color-accent-600)';
+        setTimeout(() => {
+          document.documentElement.classList.remove('scroll-locked');
+          const mapWrap = document.getElementById('firm-map-hero-wrap');
+          if (mapWrap) mapWrap.classList.add('map-revealed');
+          if (this._zoomOutToWorld) this._zoomOutToWorld();
+          else this._zoomOutPending = true;
+          if (this._revealFlowNetwork) this._revealFlowNetwork();
+          else this._flowRevealPending = true;
+          // Remove the hero from the flow FIRST so the map becomes the
+          // top of the page, then land exactly at its top — doing this
+          // before scrolling avoids the scroll target shifting underneath
+          // scrollIntoView and overshooting into the next section.
+          this._lockScrollAboveMap();
+          window.scrollTo(0, 0);
+          setTimeout(() => { icon.style.transform = 'scale(1)'; cancel(); }, 400);
+        }, 120);
+      }
+    };
+
+    const onDown = (e) => {
+      e.preventDefault();
+      ring.style.transition = 'none';
+      start = null;
+      raf = requestAnimationFrame(tick);
+    };
+    const onUp = () => {
+      if (raf && start !== null && (performance.now() - start) < HOLD_MS) cancel();
+    };
+
+    btn.addEventListener('pointerdown', onDown);
+    btn.addEventListener('pointerup', onUp);
+    btn.addEventListener('pointerleave', onUp);
+    btn.addEventListener('pointercancel', onUp);
+  }
+
+  _buildAtlasChars() {
+    const el = document.getElementById('atlas-title');
+    if (!el) return () => {};
+    el.innerHTML = '';
+    const text = 'Internship Atlas';
+    const chars = [...text];
+    const centerIndex = Math.floor(chars.length / 2);
+    chars.forEach((ch, i) => {
+      const span = document.createElement('span');
+      span.className = 'atlas-char';
+      span.textContent = ch === ' ' ? '\u00A0' : ch;
+      const dist = i - centerIndex;
+      span.style.setProperty('--dx', dist * 14 + 'px');
+      span.style.setProperty('--rx', dist * 12 + 'deg');
+      span.style.transitionDelay = 800 + Math.abs(dist) * 90 + 'ms';
+      el.appendChild(span);
+    });
+    let played = false;
+    return () => {
+      if (played) return;
+      played = true;
+      requestAnimationFrame(() => {
+        el.querySelectorAll('.atlas-char').forEach((s) => s.classList.add('atlas-in'));
+      });
+    };
+  }
+
+  _makeKpiCountUp(gridId) {
+    const grid = document.getElementById(gridId);
+    if (!grid) return () => {};
+    const nums = [...grid.querySelectorAll('.kpi-num[data-kpi-target]')];
+    if (!nums.length) return () => {};
+    // Build the odometer reels once up front (each digit character gets a
+    // stacked 0-9 column that starts showing "0"; non-digit characters
+    // like thousands separators sit static) — all that's left to trigger
+    // on reveal is sliding each reel's transform to its target digit.
+    nums.forEach((el) => {
+      const target = parseInt(el.getAttribute('data-kpi-target'), 10) || 0;
+      const text = target.toLocaleString();
+      el.innerHTML = '';
+      el.classList.add('kpi-odometer');
+      [...text].forEach((ch) => {
+        if (/[0-9]/.test(ch)) {
+          const col = document.createElement('span');
+          col.className = 'kpi-digit-col';
+          const strip = document.createElement('span');
+          strip.className = 'kpi-digit-strip';
+          strip.setAttribute('data-target-digit', ch);
+          for (let d = 0; d <= 9; d++) {
+            const s = document.createElement('span');
+            s.textContent = String(d);
+            strip.appendChild(s);
+          }
+          col.appendChild(strip);
+          el.appendChild(col);
+        } else {
+          const span = document.createElement('span');
+          span.className = 'kpi-static-char';
+          span.textContent = ch;
+          el.appendChild(span);
+        }
+      });
+    });
+    let played = false;
+    return () => {
+      if (played) return;
+      played = true;
+      nums.forEach((el, gi) => {
+        const strips = [...el.querySelectorAll('.kpi-digit-strip')];
+        strips.forEach((strip, i) => {
+          const digit = parseInt(strip.getAttribute('data-target-digit'), 10);
+          setTimeout(() => {
+            strip.style.transform = `translateY(-${digit * 1.4}em)`;
+          }, gi * 140 + i * 90);
+        });
+      });
+    };
+  }
+
+  _initParallax() {
+    const el = document.getElementById('parallax-watermark');
+    if (!el) return;
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const rect = el.parentElement.getBoundingClientRect();
+      const offset = (window.innerHeight - rect.top) * 0.12;
+      el.style.transform = `translateY(${Math.max(-40, Math.min(40, offset - 40))}px)`;
+    };
+    const onScroll = () => {
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    update();
+  }
+
+  _initSkiperScroll() {
+    // Run the looping bar animations only while their block is visible.
+    const barIo = new IntersectionObserver((entries) => {
+      entries.forEach((e) => e.target.classList.toggle('bars-live', e.isIntersecting));
+    });
+    document
+      .querySelectorAll('#top-countries-list, #top-cities-list, .skiper-reveal-card')
+      .forEach((b) => barIo.observe(b));
+
+    const cards = [...document.querySelectorAll('.skiper-reveal-card')];
+    if (cards.length) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('in-view');
+              entry.target.style.opacity = '1';
+              entry.target.style.transform = 'translateY(0)';
+            }
+          });
+        },
+        { threshold: 0.2, rootMargin: '0px 0px -60px 0px' }
+      );
+      cards.forEach((c) => io.observe(c));
+    }
+
+    const sections = [...document.querySelectorAll('.section-reveal')];
+    if (sections.length) {
+      const io2 = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) entry.target.classList.add('in-view');
+          });
+        },
+        { threshold: 0.15, rootMargin: '0px 0px -80px 0px' }
+      );
+      sections.forEach((s) => io2.observe(s));
+    }
+  }
+
+  _playIntro() {
+    const curtain = document.getElementById('intro-curtain');
+    if (!curtain) return;
+
+    // Internal nav links (nav-brand / 首頁) append ?skipIntro=1 when
+    // jumping back here from another page — skip the whole welcome
+    // animation and land straight on the revealed map.
+    if (new URLSearchParams(window.location.search).get('skipIntro') === '1') {
+      curtain.classList.add('intro-hidden');
+      setTimeout(() => {
+        this._runHeroCountUp();
+        this._runAtlasReveal();
+      }, 400);
+      if (this._showHoldEnterButton) setTimeout(() => this._showHoldEnterButton(), 900);
+      const heroWrap = document.getElementById('firm-map-hero-wrap');
+      if (heroWrap) heroWrap.classList.add('map-revealed');
+      if (this._zoomOutToWorld) this._zoomOutToWorld();
+      else this._zoomOutPending = true;
+      if (this._revealFlowNetwork) this._revealFlowNetwork();
+      else this._flowRevealPending = true;
+      return;
+    }
+
+    // Per-character staggered reveal, split across the two halves so the
+    // whole title reads as one line: "成大建築" (left) "教學實務線上平台" (right).
+    const left = document.getElementById('intro-title-left');
+    const right = document.getElementById('intro-title-right');
+    const leftText = '成大建築';
+    const rightText = '教學實務線上平台';
+    const fullLen = leftText.length + rightText.length;
+    let idx = 0;
+    const buildChars = (container, text) => {
+      [...text].forEach((ch) => {
+        const span = document.createElement('span');
+        span.className = 'intro-char';
+        span.textContent = ch;
+        span.style.animationDelay = (idx * 0.05) + 's';
+        idx++;
+        container.appendChild(span);
+      });
+    };
+    if (left) buildChars(left, leftText);
+    if (right) buildChars(right, rightText);
+
+    const revealMs = fullLen * 50 + 600;
+
+    // Hold the fully-revealed title on screen, then split it off-screen
+    // and remove the curtain entirely so it can't block map interaction.
+    setTimeout(() => {
+      curtain.classList.add('intro-exit');
+      if (this._runHeroCountUp) this._runHeroCountUp();
+      if (this._runAtlasReveal) this._runAtlasReveal();
+      if (this._showHoldEnterButton) setTimeout(() => this._showHoldEnterButton(), 2600);
+      // The map itself now only reveals (fade/scale-in, zoom-out flight,
+      // and the flow-line/marker network) once the user holds the "按住
+      // 進入地圖" button to completion — see _wireHoldEnterButton. No
+      // auto-timers here; scrolling alone must not surface the map.
+      setTimeout(() => {
+        curtain.classList.add('intro-hidden');
+      }, 1150);
+    }, revealMs + 900);
+  }
+
+  _growBars() {
+    // The bars render from renderVals()'s computed data, which is ready at
+    // mount time — but retry a few times in case the template hasn't
+    // painted the sc-for rows into the DOM on the very first frame yet.
+    const bars = [...document.querySelectorAll('.bar-fill[data-pct]')];
+    if (!bars.length) {
+      this._growBarsTries++;
+      if (this._growBarsTries < 30) setTimeout(() => this._growBars(), 100);
+      return;
+    }
+    // Bars render at width:0 and are pushed to their real width afterward,
+    // so the fill visibly runs from 0 → value instead of appearing
+    // instantly. Explicitly force a reflow between the two states (a
+    // double rAF alone can get coalesced into one paint in some
+    // environments) and stagger each bar slightly for a readable cascade.
+    bars.forEach((el) => { el.style.width = '0%'; });
+    // Force the browser to commit the 0% state before we change it.
+    void document.body.offsetHeight;
+    bars.forEach((el, i) => {
+      setTimeout(() => {
+        el.style.width = el.getAttribute('data-pct') + '%';
+      }, 60 + i * 45);
+    });
+  }
+
+  _syncNavHeight = () => {
+    const nav = document.getElementById('site-nav');
+    if (!nav) return;
+    document.documentElement.style.setProperty('--nav-h', nav.getBoundingClientRect().height + 'px');
+  };
+
+  _initMap() {
+    if (!window.L || !window.MapNetwork) {
+      this._tries++;
+      if (this._tries < 50) setTimeout(() => this._initMap(), 100);
+      return;
+    }
+    const el = document.getElementById('firm-map');
+    if (!el || this._map) return;
+    const L = window.L;
+    const firms = this.FIRMS.filter((f) => f.lat != null && f.lng != null);
+
+    function jitter(str, mag) {
+      let h = 0;
+      for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 100000;
+      const a = (h % 1000) / 1000 - 0.5;
+      const b = (Math.floor(h / 1000) % 1000) / 1000 - 0.5;
+      return [a * mag, b * mag];
+    }
+
+    const NCKU_START = { lat: 22.9975, lng: 120.2189 };
+    const map = L.map(el, { scrollWheelZoom: false, boxZoom: false, zoomSnap: 0, minZoom: 2, inertiaMaxSpeed: 600, zoomControl: false, attributionControl: false }).setView([NCKU_START.lat, NCKU_START.lng], 13);
+    L.control.zoom({ position: 'topright' }).addTo(map);
+    // CARTO's basemap now requires an API key; OpenStreetMap doesn't, but its
+    // terms require the visible credit below.
+    L.control.attribution({ position: 'bottomright', prefix: false }).addTo(map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxZoom: 18,
+      className: 'base-tiles',
+    }).addTo(map);
+
+    // --- Flow lines: NCKU (Tainan campus) out to every city that has ever
+    // hosted an intern. Aggregated at city-coordinate level (not jittered)
+    // so all firms in one city share a single flow line; line weight scales
+    // with that city's total intern count.
+    const NCKU = { lat: 22.9975, lng: 120.2189 };
+    const cityFlow = new Map();
+    firms.forEach((f) => {
+      const key = f.lat + ',' + f.lng;
+      if (!cityFlow.has(key)) cityFlow.set(key, { lat: f.lat, lng: f.lng, city: f.ci, country: f.co, total: 0, count: 0 });
+      const e = cityFlow.get(key);
+      e.total += f.s + f.v;
+      e.count += 1;
+    });
+
+    function arcPoints(a, b, bend, steps) {
+      const midLat = (a.lat + b.lat) / 2;
+      const midLng = (a.lng + b.lng) / 2;
+      const dx = b.lng - a.lng;
+      const dy = b.lat - a.lat;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const nx = -dy;
+      const ny = dx;
+      const norm = Math.sqrt(nx * nx + ny * ny) || 1;
+      const cLat = midLat + (ny / norm) * dist * bend;
+      const cLng = midLng + (nx / norm) * dist * bend;
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const lat = (1 - t) * (1 - t) * a.lat + 2 * (1 - t) * t * cLat + t * t * b.lat;
+        const lng = (1 - t) * (1 - t) * a.lng + 2 * (1 - t) * t * cLng + t * t * b.lng;
+        pts.push([lat, lng]);
+      }
+      return pts;
+    }
+
+    // Lines start invisible; _revealFlowNetwork fades them in, so the map
+    // first shows just the NCKU origin before it "reaches out" to every city.
+    // Drawing, pulsing and travelling lights live in map-network.js.
+    const maxCityTotal = Math.max(1, ...[...cityFlow.values()].map((v) => v.total));
+    const routes = [...cityFlow.values()].map((c) => ({
+      pts: arcPoints(NCKU, c, 0.15, 48),
+      weight: 1 + Math.sqrt(Math.max(c.total, 1) / maxCityTotal) * 5,
+      group: c.country + '|' + c.city,
+      popup: () =>
+        `<div class="popup-firm-name">成大 → ${c.city}・${c.country}</div>事務所 ${c.count} 家・實習人次合計 ${c.total}`,
+    }));
+    const nckuIcon = L.divIcon({
+      className: 'ncku-node',
+      html: '<div style="width:16px;height:16px;border-radius:50%;background:#a31f34;border:3px solid #fff;animation:ncku-glow 1.8s ease-in-out infinite;"></div>',
+      iconSize: [16, 16],
+      iconAnchor: [8, 8],
+    });
+    L.marker([NCKU.lat, NCKU.lng], { icon: nckuIcon, zIndexOffset: 2000 })
+      .addTo(map)
+      .bindPopup('<div class="popup-firm-name">國立成功大學</div>建築系實習網絡中心');
+
+    const hint = document.getElementById('map-zoom-hint');
+    let hintTimer = null;
+    window.MapNetwork.installSmoothZoom(L, map, el, () => {
+      if (!hint) return;
+      hint.style.opacity = '1';
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => { hint.style.opacity = '0'; }, 1200);
+    });
+    // One marker PER FIRM (not aggregated by city) so precise-geocoded
+    // addresses can spread firms out realistically within their city.
+    // Starts at a jittered city-center fallback; upgraded in place as each
+    // address resolves via Nominatim below.
+    const maxCount = Math.max(1, ...firms.map((f) => f.s + f.v));
+    const nodeFor = new Map();
+    firms.forEach((f) => {
+      const [ja, jb] = jitter(f.n, 0.045);
+      const node = {
+        lat: f.lat + ja,
+        lng: f.lng + jb,
+        r: 5 + Math.sqrt(Math.max(f.s + f.v, 1) / maxCount) * 16,
+        precise: false,
+        popup: () =>
+          `<div class="popup-firm-name">${f.n}</div>${f.ci}・${f.co}<br>學期 ${f.s}／寒暑 ${f.v} 人<br><span style="color:#8a8a8a;font-size:11px;">${node.precise ? '依登記地址精確定位' : '城市層級定位（精確定位中…）'}</span>`,
+      };
+      nodeFor.set(f.n, node);
+    });
+    const allNodes = [...nodeFor.values()];
+    if (allNodes.length) {
+      map.fitBounds(L.latLngBounds(allNodes.map((n) => [n.lat, n.lng])).pad(0.15), { animate: false });
+    }
+    const network = window.MapNetwork.createNetwork(L, map, routes, allNodes);
+
+    // Reveal the connections on cue (triggered by _playIntro or the hold
+    // button): lines fade in first, then the destination dots, so it reads as
+    // the network reaching out from NCKU.
+    this._revealFlowNetwork = () => network.reveal();
+    if (this._flowRevealPending) this._revealFlowNetwork();
+    // Zoom-out reveal: start tight on NCKU, then ease out to the full
+    // world view once the intro has cleared, so the map itself feels like
+    // it's "taking off" from campus.
+    this._zoomOutToWorld = () => {
+      if (this._zoomedOut) return;
+      this._zoomedOut = true;
+      map.flyTo([28, 100], 2.6, { duration: 2.4, easeLinearity: 0.15 });
+    };
+    if (this._zoomOutPending) this._zoomOutToWorld();
+
+    this._map = map;
+    this._allMarkers = allNodes;
+    this._twMarkers = firms.filter((f) => f.co === '台灣').map((f) => nodeFor.get(f.n));
+    // Progressive precise geocoding (Nominatim), cached in localStorage so
+    // a reload doesn't re-fetch. Runs at ~1 req/sec per Nominatim's usage
+    // policy; the map is fully usable at city-level precision meanwhile.
+    const CACHE_KEY = 'ncku-firm-geocode-cache-v1';
+    let cache = {};
+    try { cache = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); } catch (e) {}
+    const status = document.getElementById('geocode-status');
+    const toGeocode = firms.filter((f) => ADDR[f.n]);
+    let done = 0;
+
+    const applyPrecise = (f, lat, lng) => {
+      const node = nodeFor.get(f.n);
+      if (!node) return;
+      node.precise = true;
+      network.moveNode(node, lat, lng);
+    };
+    // Apply anything already cached immediately (no network wait).
+    toGeocode.forEach((f) => {
+      const hit = cache[f.n];
+      if (hit && typeof hit.lat === 'number') applyPrecise(f, hit.lat, hit.lng);
+    });
+
+    async function runGeocoding() {
+      for (const f of toGeocode) {
+        if (cache[f.n]) { done++; continue; }
+        const addr = ADDR[f.n];
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(addr)}`;
+        try {
+          const r = await fetch(url, { headers: { 'Accept-Language': 'zh-TW,en' } });
+          const j = await r.json();
+          if (j && j[0]) {
+            const lat = parseFloat(j[0].lat), lng = parseFloat(j[0].lon);
+            if (!isNaN(lat) && !isNaN(lng)) {
+              cache[f.n] = { lat, lng };
+              applyPrecise(f, lat, lng);
+              try { localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
+            }
+          }
+        } catch (e) { /* keep city-level fallback for this firm */ }
+        done++;
+        if (status) status.textContent = done < toGeocode.length ? `精確定位中 ${done}/${toGeocode.length}…` : '';
+        await new Promise((res) => setTimeout(res, 1100));
+      }
+    }
+    runGeocoding();
+  }
+
+  // Leaflet's fitBounds/flyToBounds path (_getBoundsCenterZoom -> getBoundsZoom)
+  // throws "Cannot read properties of undefined (reading 'lat')" in this
+  // runtime for manually-built LatLngBounds instances, even though the
+  // bounds themselves are valid (isValid()/getNorthEast() work fine in
+  // isolation). Sidestep that broken path entirely: compute a simple
+  // center + fixed zoom ourselves and drive the view with flyTo/setView,
+  // which both work reliably.
+  _flyToPoints(pts, zoom) {
+    if (!this._map || !pts || !pts.length) return;
+    const lat = pts.reduce((a, p) => a + p.lat, 0) / pts.length;
+    const lng = pts.reduce((a, p) => a + p.lng, 0) / pts.length;
+    try {
+      this._map.flyTo([lat, lng], zoom, { duration: 1.3, easeLinearity: 0.25 });
+    } catch (e) {
+      this._map.setView([lat, lng], zoom);
+    }
+  }
+
+  _focusTaiwan() {
+    if (!this._twMarkers || !this._twMarkers.length) return;
+    const pts = this._twMarkers;
+    this._flyToPoints(pts, 7.4);
+  }
+
+  _focusWorld() {
+    if (!this._allMarkers || !this._allMarkers.length) return;
+    const pts = this._allMarkers;
+    this._flyToPoints(pts, 3);
+  }
+
+  renderVals() {
+    const yearDefs = [
+      { idx: null, label: '全部年度' },
+      { idx: 112, label: '112級' },
+      { idx: 113, label: '113級' },
+      { idx: 114, label: '114級' },
+      { idx: 115, label: '115級' },
+      { idx: 116, label: '116級' },
+    ];
+    const selectedYearIdx = this.state.selectedYearIdx;
+    const yearBars = this._computeBarsForYear(selectedYearIdx, this.state.selectedCountryFilter);
+    return Object.assign({}, this.computed, yearBars, {
+      topFirmTabs: ['all', 'domestic', 'intl'].map((key) => ({
+        key,
+        label: key === 'all' ? '總排行' : key === 'domestic' ? '國內' : '國外',
+        btnClass: 'year-tab' + ((this.state.topFirmScope || 'all') === key ? ' active' : ''),
+        select: () => this.setState({ topFirmScope: key }),
+      })),
+      topFirms: this.FIRMS
+        .filter((f) => {
+          const scope = this.state.topFirmScope || 'all';
+          if (scope === 'domestic') return f.co === '台灣';
+          if (scope === 'intl') return f.co !== '台灣';
+          return true;
+        })
+        .slice()
+        .sort((a, b) => (b.s + b.v) - (a.s + a.v))
+        .slice(0, 5)
+        .map((f, i) => ({ rank: i + 1, n: f.n, total: f.s + f.v, detailHref: this._detailHref(f), photo: TOP_FIRM_PHOTOS[f.n] || '' })),
+      searchDraft: this.state.searchDraft,
+      onSearchInput: (e) => this.setState({ searchDraft: e.target.value }),
+      onSearchKeyDown: (e) => { if (e.key === 'Enter') this._submitFirmSearch(); },
+      expandSearch: () => this._setSearchExpanded(true),
+      collapseSearch: () => this._setSearchExpanded(false),
+      hasCountryFilter: !!this.state.selectedCountryFilter,
+      cityFilterSuffix: this.state.selectedCountryFilter ? '（' + this.state.selectedCountryFilter + '）' : '',
+      clearCountryFilter: () => this._selectCountryFilter(this.state.selectedCountryFilter),
+      yearTabs: yearDefs.map((yd) => ({
+        label: yd.label,
+        btnClass: 'year-tab' + (selectedYearIdx === yd.idx ? ' active' : ''),
+        select: () => this._selectYear(yd.idx),
+      })),
+      focusTaiwan: () => this._focusTaiwan(),
+      focusWorld: () => this._focusWorld(),
+      feedbackDraft: this.state.feedbackDraft,
+      feedbackSent: this.state.feedbackSent,
+      donutSegments: this._donutSegmentDefs(),
+      donutCenter: (() => {
+        const segs = this._donutSegmentDefs();
+        const found = this.state.hoveredDonutKey ? segs.find((s) => s.key === this.state.hoveredDonutKey) : null;
+        return found || { pct: 46, label: '認為有幫助', color: 'var(--color-accent-700)' };
+      })(),
+      onFeedbackInput: (e) => this.setState({ feedbackDraft: e.target.value }),
+      onFeedbackKeyDown: (e) => { if (e.key === 'Enter') this._submitFeedback(); },
+      submitFeedback: () => this._submitFeedback(),
+      gradQuoteTags: GRAD_QUOTES.map((qt) => Object.assign({}, qt, {
+        select: () => this.setState({ activeGradQuote: qt }),
+      })),
+      activeGradQuote: this.state.activeGradQuote,
+      closeGradQuote: () => this.setState({ activeGradQuote: null }),
+    });
+  }
+}
+
+</script>
+</body>
+</html>
