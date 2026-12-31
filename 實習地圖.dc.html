@@ -319,7 +319,6 @@
     <button type="button" class="btn btn-secondary" style="font-size:12px; padding:6px 12px; background:#fff;" onClick="{{ focusTaiwan }}">聚焦台灣</button>
     <button type="button" class="btn btn-ghost" style="font-size:12px; padding:6px 12px; background:#fff;" onClick="{{ focusWorld }}">回到世界地圖</button>
   </div>
-  <div id="geocode-status" style="position:absolute; bottom:12px; left:12px; background:color-mix(in srgb, var(--color-text) 78%, transparent); color:#fff; font-size:11px; padding:3px 9px; border-radius:var(--radius-sm); pointer-events:none; z-index:1000;"></div>
 </div>
 
 <div class="wrap">
@@ -1396,6 +1395,289 @@ const ADDR = {
 'Estudio ALA':'Avenida Maestros 1811, 44260 Guadalajara, Jalisco, Mexico'
 };
 
+// Map positions looked up once from ADDR (OpenStreetMap / Nominatim) and stored
+// here, so visitors' browsers never have to geocode. Third value = accuracy:
+// 'h' building or house number, 'r' road, 'a' district or neighbourhood.
+// A firm that is missing here falls back to its city's position in FIRMS.
+const COORDS = {
+"Design 1st 日本總部":[35.01111,135.77587,'a'],
+"株式会社メガ Méga":[35.03729,135.77741,'a'],
+"OASIStudio 常式建築師事務所":[24.75191,121.74053,'r'],
+"禾磊建築 Architerior Architects":[25.03546,121.55768,'h'],
+"清水建築工坊":[24.17043,120.66648,'h'],
+"十一事務所 XRANGE":[25.04007,121.51131,'r'],
+"東木空間設計":[22.98988,120.21627,'h'],
+"大璟聯合建築師事務所JYCArchitects+DCDAssociates":[24.13562,120.65769,'h'],
+"本土設計研究中心":[39.93112,116.33278,'r'],
+"Atelier Bow-Wow":[35.68522,139.72223,'a'],
+"驚蟄國際 AYDesign":[25.10045,121.52036,'h'],
+"孫立和建築師事務所":[25.05855,121.5584,'r'],
+"九穗聯合建築師事務所":[22.99871,120.23936,'h'],
+"關惠尤建築師事務所":[24.95701,121.24613,'h'],
+"立 聯合建築師事務所":[24.17043,120.66588,'h'],
+"一界設計 EDGE":[29.69488,106.61816,'a'],
+"境向聯合建築師事務所":[25.07185,121.52415,'r'],
+"Ashton Porter Architects":[51.64413,-0.06978,'r'],
+"楊士正建築師事務所/赫陽建築 IHES Design":[22.98483,120.20371,'r'],
+"大尺建築＋郭旭原聯合建築師事務所":[25.03789,121.5452,'r'],
+"翁廷楷建築師事務所":[22.99206,120.16291,'h'],
+"十禾建築師事務所":[25.06093,121.50934,'h'],
+"竹間聯合建築師事務所 Chien Architects & Associates":[25.06049,121.53748,'h'],
+"陳柏銘建築師事務所":[22.99591,120.18118,'h'],
+"張雷設計研究":[32.04115,118.7896,'a'],
+"美港聯合股份有限公司":[25.04965,121.55928,'r'],
+"Neri&Hu Design and Research Office 如恩设计研究室":[31.23282,121.43758,'r'],
+"Christian Höller Architekten":[47.25942,11.39244,'h'],
+"成都常民世紀建築科技有限公司(謝英俊建築師事務所)":[30.54848,104.0648,'h'],
+"李祖原聯合建築師事務所":[25.06146,121.54958,'h'],
+"宏矩建築師事務所":[24.47225,118.41409,'h'],
+"Atelier Boronski":[35.02949,135.75656,'a'],
+"黃毅誠建築師事務所":[22.98503,120.18998,'r'],
+"AI PLANETWORKS":[41.39981,2.16801,'h'],
+"澤新建築顧問有限公司台灣分公司":[25.04637,121.55251,'r'],
+"東築建築師事務所":[22.98386,120.19753,'r'],
+"邱文傑建築師事務所":[25.05731,121.55627,'r'],
+"虛室亦白國際設計事務所":[24.81237,120.96172,'r'],
+"上滕聯合建築師事務所":[25.02734,121.5132,'h'],
+"Bofill Taller de Arquitectura":[41.38276,2.07014,'r'],
+"施忠賢結構技師事務所":[22.96815,120.28323,'h'],
+"玖柒聯合設計有限公司 YS SPACEDESIGN / 97 Studio":[22.99872,120.20416,'r'],
+"Openbox Architects":[13.72047,100.52512,'r'],
+"國泰建設":[25.02189,121.54831,'h'],
+"水牛建築師事務所":[23.36672,120.36273,'a'],
+"CEBRA Architecture":[56.15794,10.19899,'h'],
+"所在建築師事務所＋陳亭劭建築師事務所":[25.02202,121.29972,'r'],
+"李浚熒建築師事務所":[24.13629,120.66775,'h'],
+"戴育澤建築師事務所":[24.1424,120.64705,'h'],
+"李林建築師事務所 LiLinLab":[23.00113,120.26116,'r'],
+"大將作聯合建築師事務所 TR&D":[24.15528,120.66532,'r'],
+"有限会社インタースペース Inter-Space":[35.68959,139.69243,'a'],
+"Redek Design (KMUTT)":[13.72038,100.4983,'h'],
+"WHAT architecture":[51.53392,-0.05925,'h'],
+"陳哲生建築師事務所":[22.75718,121.12671,'r'],
+"金以容/林弘壹/朱弘楠建築師事務所":[25.05164,121.54263,'h'],
+"北京市多维度建筑咨询有限公司":[39.89896,116.4636,'r'],
+"RSAA, GmbH（RS associated architects）":[39.90405,116.45337,'h'],
+"DNA Barcelona Architects":[41.39972,2.18242,'h'],
+"CAZA Carlos Arnaiz Architects":[40.70267,-73.98939,'h'],
+"乘園建築師事務所":[22.9877,120.24365,'h'],
+"軟設計建築研究室":[24.1653,120.63396,'a'],
+"九典聯合建築師事務所（北所）":[25.07185,121.52355,'r'],
+"林雅茵建築師事務所（查到是在台南）":[24.16766,120.6904,'r'],
+"大元設計咨詢有限公司 (大元上海分部)":[31.21763,121.43041,'r'],
+"上海旭可建築設計有限公司":[31.27762,121.54733,'r'],
+"古爵誌建築師事務所":[25.03461,121.56026,'h'],
+"盧俊廷建築師事務所 CTLU":[25.10926,121.53309,'h'],
+"涂志明建築師事務所":[23.46992,120.24653,'h'],
+"台灣大林組營造股份有限公司":[25.04844,121.54533,'h'],
+"本埠設計/蔡嘉豪建築師事務所 B+P Architects":[25.03406,121.49335,'h'],
+"繼光工務所＋吳建志賴人碩聯合建築師事務所":[24.13829,120.68189,'r'],
+"Perrault Architecture":[48.85218,2.38804,'h'],
+"元根建築工房":[22.99899,120.14738,'h'],
+"久舍營造工作室":[30.27734,120.10746,'h'],
+"黃明威建築師事務所＋撃壤設計":[24.15088,120.65408,'r'],
+"群甡聯合建築師事務所":[23.01752,120.24355,'h'],
+"否則建築":[31.24271,121.43391,'r'],
+"蔡田田建築師事務所（澳門工程顧問有限公司）":[22.19281,113.54258,'r'],
+"綠野國際建築師事務所 GFA":[25.03592,121.52578,'r'],
+"Philippe Rahm Architectes":[48.8676,2.33703,'h'],
+"AECOM 上海":[31.30992,121.50257,'r'],
+"DOSIS":[40.4513,-3.76529,'r'],
+"力口建築 Studio APL":[25.0264,121.54367,'h'],
+"LoCa Studio":[41.37278,2.14886,'h'],
+"Robert A.M. Stern Architects, LLP":[40.74588,-73.98151,'h'],
+"曉房子聯合建築師事務所":[22.98681,120.2097,'r'],
+"Josep Ferrando Architecture":[41.40055,2.16581,'r'],
+"王維仁建築研究室":[22.28516,114.14216,'r'],
+"一起設計規劃顧問有限公司":[22.68243,120.31526,'r'],
+"和光接物環境建築設計":[22.98681,120.2091,'r'],
+"TORAFU ARCHITECTS":[35.62251,139.71097,'a'],
+"AECOM SG & MY":[1.30112,103.86266,'h'],
+"原型結構工程顧問有限公司":[22.98161,120.22771,'r'],
+"坂茂建築設計(Shigeru Ban Architects)":[35.66269,139.65239,'a'],
+"CRAB Studio":[51.52039,-0.10435,'h'],
+"和築建築師事務所":[25.00785,121.52039,'h'],
+"黃克翊建築師事務所":[22.9864,120.2221,'r'],
+"CLDS(磊德設計LDS)":[39.89558,116.47135,'r'],
+"平田晃久建築設計事務所 Akihisa Hirata Architecture Office":[35.6597,139.72015,'r'],
+"BeAr Architects":[43.26622,-2.92443,'r'],
+"土上工作室 onearthstudio":[39.93399,116.33616,'h'],
+"Coffey Architects":[51.52358,-0.09879,'r'],
+"白洋建築設計工作室":[29.6099,106.29158,'r'],
+"清華大學建築設計研究院":[40.00229,116.32096,'a'],
+"手塚建筑研究所 Tezuka Architects":[35.60257,139.64897,'a'],
+"小智研發股份有限公司 MINIWIZ":[25.02891,121.54918,'h'],
+"陸昭雄建築師事務所":[25.01962,121.46568,'r'],
+"場域設計&場域聯合建築師事務所":[25.04144,121.53918,'h'],
+"元宏聯合建築師事務所":[25.05751,121.5445,'h'],
+"太研規劃設計顧問有限公司":[25.03386,121.49929,'h'],
+"劉禹伶建築師事務所。喬田室內設計":[23.48069,120.4578,'r'],
+"潤建築工作室":[31.29441,121.5167,'r'],
+"千葉学建築計画事務所":[35.6714,139.71309,'r'],
+"直向建筑":[39.93241,116.4408,'r'],
+"Camp Design inc.":[35.7047,139.57882,'a'],
+"保坂猛建築都市設計事務所 TAKESHI HOSAKA architects":[35.69959,139.71123,'a'],
+"de baes & associates":[50.83428,4.35864,'h'],
+"前田紀貞建築事務所(前田工作室城市建築)":[35.6469,139.65253,'a'],
+"工二建築 HIIarchitects":[22.97392,120.19342,'r'],
+"黃宜清建築師事務所":[23.16526,120.17732,'a'],
+"考工記工程顧問有限公司 Origin Architects & Planners":[24.16422,120.67004,'r'],
+"建學建築与工程设计所有限公司 杭州分公司":[30.21344,120.14537,'r'],
+"大磊聯合建築師事務所 + 石昭永建築師事務所 *":[22.98316,120.22538,'r'],
+"株式会社 SUEP / Hirokazu Suemitsu + Yoko Suemitsu":[35.60659,139.64951,'a'],
+"御手洗龍建築設計事務所":[35.63947,139.71028,'a'],
+"沈庭增建築師事務所":[25.02295,121.51913,'r'],
+"隈研吾建築都市設計事務所(KENGO KUMA & ASSOCIATES)":[35.66727,139.72226,'a'],
+"藤本壮介建築設計事務所 (Sou Fujimoto Architects)":[35.66924,139.79107,'r'],
+"Reiser+Umemoto, RUR Architecture DPC":[40.80372,-73.93853,'h'],
+"北京土人景观与建筑规划设计研究院":[39.99727,116.33293,'a'],
+"台灣餘弦建築師事務所":[25.03902,121.54493,'r'],
+"横内敏人建築設計事務所  T. Yokouchi Architect & Associate":[35.08193,135.7939,'a'],
+"Guallart Architects":[41.37839,2.17346,'h'],
+"張樞建築師事務所":[25.04144,121.54097,'h'],
+"方尹萍空間設計":[25.0381,121.53051,'r'],
+"洪大為建築師事務所":[25.05002,121.58959,'r'],
+"TDB arquitectura":[41.40273,2.13521,'h'],
+"Jorge Vidal Studio":[41.39838,2.19393,'h'],
+"森田一弥建築設計事務所":[35.11244,135.78964,'a'],
+"ASA Studio":[-1.96242,30.0652,'r'],
+"樸木聯合建築師事務所":[22.98242,120.21481,'h'],
+"都市山葵/方瑋建築師事務所":[22.99176,120.22786,'r'],
+"皇苑建設":[22.65929,120.28957,'h'],
+"張鶴齡建築師事務所":[22.62809,120.32537,'h'],
+"中川エリカ建築設計事務所(Erika Nakagawa Office)":[35.63544,139.63156,'r'],
+"十彥建築師事務所":[25.04659,121.54891,'r'],
+"長谷川豪建築設計事務所":[35.69442,139.73794,'a'],
+"Q-Lab":[25.02358,121.54833,'h'],
+"潘冀聯合建築師事務所":[25.03743,121.53997,'r'],
+"石上純也建築設計事務所":[35.66598,139.69217,'r'],
+"Sino Pacific Construction Consultancy Co., LTD":[10.72913,106.70552,'r'],
+"Noiz Architects":[35.64338,139.70895,'a'],
+"Esumi Atlier 江角アトリエ":[35.32698,132.74888,'a'],
+"五十嵐淳建築設計事務所":[43.05822,141.33402,'a'],
+"雲南省城鄉規劃設計研究院":[25.01955,102.69255,'r'],
+"丁尺建築師事務所":[22.98984,120.21968,'h'],
+"即作建築 MINOR lab":[39.94534,116.3949,'r'],
+"増田信吾＋大坪克亘建築師事務所":[35.72415,139.73083,'r'],
+"周祖珍建築師事務所":[25.02943,121.53402,'r'],
+"黎光樺建築師事務所":[22.98967,120.22911,'r'],
+"山本理顕設計工場":[35.4748,139.61886,'a'],
+"張瑪龍陳玉霖聯合建築師事務所 MAYU Architects":[22.61833,120.30687,'r'],
+"BAU Arquitectura":[41.63851,-0.88951,'r'],
+"嶼山工房 Atelier Or":[25.084,121.5532,'h'],
+"陳永川建築師事務所":[24.08707,120.69389,'r'],
+"ON design partners":[35.44587,139.63962,'r'],
+"永山祐子建築設計 YUKO NAGAYAMA ASSOCIATES":[35.71157,139.61325,'a'],
+"平井政俊建築設計事務所 Masatoshi Hirai Architects Atelier":[35.6501,139.70143,'a'],
+"Stu/D/O Architects":[13.738,100.51365,'r'],
+"大玗設計+陳冠瑋建築師事務所":[23.00159,120.19398,'h'],
+"HAS design and research":[13.71214,100.39474,'r'],
+"AECOM 北京":[39.9077,116.47472,'h'],
+"雨耕聯合設計顧問有限公司/雨耕建築師事務所":[22.76864,121.1374,'r'],
+"北京張永和非常建築設計事務所":[39.94619,116.43214,'h'],
+"all(zone)":[13.7321,100.57608,'r'],
+"王銘鴻建築師事務所 WAA":[24.13701,120.65725,'r'],
+"曾永信建築師事務所（Q-LAB?）":[22.98756,120.20012,'h'],
+"謝英俊建築師事務所":[23.84627,120.92943,'a'],
+"姜樂靜建築師事務所":[24.1653,120.63336,'a'],
+"N/A nikolova/aarsø":[55.68437,12.5373,'h'],
+"田中央聯合建築師事務所 Fieldoffice Architects":[24.72709,121.75086,'r'],
+"打開聯合文化創意有限公司":[22.99975,120.19707,'h'],
+"玖柒聯合設計有限公司 97 Studio 雲南":[25.09585,102.67005,'r'],
+"眾建築（北京PAO）":[39.89474,116.38445,'r'],
+"原地建築":[39.98295,116.29846,'h'],
+"十時建築團隊 NONE TO TEN ARCHITECTS":[24.14361,120.64535,'h'],
+"中村拓志＆NAP建築設計事務所":[35.63538,139.70784,'a'],
+"梁慶源沈鈺峰聯合建築師事務所":[22.66085,120.29467,'h'],
+"趙揚建築工作室":[25.67622,100.16394,'h'],
+"元鼎建築師事務所":[24.16065,120.65073,'r'],
+"Helsinki Zürich Office Ltd.":[60.17086,24.91886,'r'],
+"團紀彥建築設計事務所":[35.65375,139.74168,'a'],
+"仲觀聯合建築師事務所":[25.03777,121.53495,'r'],
+"吉村靖孝建築設計事務所":[35.70889,139.71363,'a'],
+"Sher Maker Studio":[18.79637,98.93474,'a'],
+"OH DEAR studio":[23.00135,120.19348,'r'],
+"共感地景創作 ArchiBlur Lab":[24.16601,120.67654,'r'],
+"軸組聯合建築師事務所":[24.14166,120.65011,'h'],
+"OOIIO Arquitectura":[40.39964,-3.72167,'h'],
+"查少峪建築空間研究室":[22.9871,120.20509,'r'],
+"究境聯合建築師事務所 office aaa":[24.1432,120.67569,'h'],
+"王銘顯建築師事務所":[24.17202,120.68265,'h'],
+"Brunerie & Irissou Architectes":[43.91907,2.13458,'h'],
+"互助營造":[25.05101,121.52204,'r'],
+"境衍設計+林柏陽建築師事務所":[25.06812,121.51295,'r'],
+"大藏聯合建築師事務所":[23.67817,120.539,'a'],
+"大山開發建築師事務所/大山空間設計":[22.62142,120.31807,'h'],
+"台灣世曦工程顧問":[25.07332,121.57833,'h'],
+"九典聯合建築師事務所 (南所)":[22.99542,120.22171,'h'],
+"Ensamble Studio":[40.53927,-3.92219,'r'],
+"趙奕翔建築師事務所":[25.06172,121.54689,'h'],
+"陳昆豐建築師事務所":[25.07454,121.51999,'r'],
+"無有建築":[25.08429,121.54077,'r'],
+"柏成設計 JC. Architecture & Design":[25.02847,121.52855,'h'],
+"OPEN建筑事务所":[39.94267,116.40635,'r'],
+"C+A - Coelacanth and Associates (CAt)":[35.65147,139.69842,'a'],
+"Gianluca Milesi Architecture Studio":[45.47603,9.21009,'r'],
+"德豐木業":[23.77161,120.70571,'r'],
+"虎衛營文史工作室":[22.98329,120.2305,'r'],
+"Boyarsky Murphy Architects":[51.53386,-0.13696,'h'],
+"姚仁喜｜大元建築工場":[25.0563,121.54824,'h'],
+"MVRDV":[51.92351,4.49252,'h'],
+"致正建筑工作室":[31.15339,121.45372,'r'],
+"偶得設計有限公司":[24.11333,120.64854,'r'],
+"ASWA(Architectural Studio of Work - Aholic)":[13.77253,100.54813,'r'],
+"叁一建築師事務所":[25.00503,121.5569,'h'],
+"王瑞婷建築師事務所":[25.05972,121.54488,'r'],
+"耕薪建設｜耕建築":[25.04802,121.5558,'r'],
+"鄭智元建築師事務所":[25.05776,121.5406,'r'],
+"林君安建築師事務所":[25.03789,121.5446,'r'],
+"吳克修建築師事務所":[22.6374,120.28817,'r'],
+"陳廷杰建築師事務所":[25.08012,121.56696,'h'],
+"AUD+城市創合設計事務所":[25.03768,121.54002,'r'],
+"磊德設計室內裝修工程有限公司":[25.06144,121.61383,'r'],
+"楊天柱建築師事務所":[25.03704,121.52497,'h'],
+"陳俊宏建築師事務所":[25.05139,121.56237,'r'],
+"黃冠中建築師事務所":[22.62775,120.29453,'h'],
+"台北國際聯合建築師事務所":[25.05884,121.54444,'h'],
+"趙文蔚建築師事務所":[24.1378,120.67195,'r'],
+"劉培森建築師事務所":[25.05808,121.55368,'r'],
+"Henning Larsen":[55.67281,12.55092,'h'],
+"周夢龍建築師事務所 (PGA周簡建築師事務所)":[25.03334,121.5669,'a'],
+"三才和建築師事務所":[24.12773,120.67495,'h'],
+"大雋聯合建築師事務所":[24.14138,120.67104,'a'],
+"侯林設計 Studio HOU x LIN":[22.6245,120.28421,'r'],
+"鄭采和建築師事務所":[24.99101,121.30817,'r'],
+"大瀚建築師事務所":[25.05805,121.55447,'h'],
+"之間建築工作室":[25.67172,100.17296,'r'],
+"MAD Architects 馬岩松":[39.92709,116.41111,'r'],
+"家琨建築":[30.62493,104.05526,'r'],
+"小堀哲夫建築設計事務所 Tetsuo Kobori Architects":[35.71193,139.7525,'a'],
+"蘆田暢人建築設計事務所":[35.6501,139.70083,'a'],
+"スズキ建築設計事務所":[35.90218,139.92547,'a'],
+"Matters Arkitekter":[55.68281,12.55772,'h'],
+"NIO architecten / NIO +DC":[51.91585,4.47963,'h'],
+"陳章安聯合建築師事務所":[25.02419,121.54838,'h'],
+"築築空間室內裝修有限公司":[24.18849,120.59087,'r'],
+"衍寬聯合建築師事務所":[22.98494,120.1916,'h'],
+"有限会社Tommy’s Works":[35.74259,139.64937,'a'],
+"毛森江建築工作室":[22.99699,120.17382,'r'],
+"安鼎國際工程公司":[22.9975,120.16985,'h'],
+"UHA（Upton-Hansen Architects）":[51.49964,-0.11216,'r'],
+"RCR Arquitectes":[42.18008,2.49007,'r'],
+"瀚亞設計 ARCHASIA DESIGN GROUP":[25.04802,121.5552,'r'],
+"Urban Power":[55.6712,12.59335,'h'],
+"PLP Architecture":[51.51443,-0.07291,'h'],
+"Benedetta Tagliabue – EMBT":[41.37823,2.17735,'h'],
+"UNStudio":[31.23804,121.46941,'r'],
+"羅宇杰工作室 LUO studio":[40.0393,116.46698,'r'],
+"地方建築 behet bondzio lin architekten":[24.16544,120.64128,'h'],
+"Lipsky+Rollet architecture & environment":[48.8791,2.38476,'h'],
+"Urbanitree":[41.37278,2.14826,'h'],
+"IMO Architecture+Design":[25.02425,121.53592,'r'],
+"Estudio ALA":[20.69325,-103.35628,'r']
+};
+const COORD_LABEL = { h: '依登記地址定位', r: '依登記地址定位（路段）', a: '依登記地址定位（行政區）' };
+
 const GRAD_QUOTES = [
   { key: '圖面', quote: '有知道畢業設計需要做到的精細程度，以及對於模型及圖面的操作有進一步的認知' },
   { key: '軟體', quote: '目前有用到revit、sketchup、enscape、cad，並且有跟其他正職交流他們在設計初期及中後期分別會如何使用這些軟體，可以更好運用在畢設上。' },
@@ -2091,14 +2373,15 @@ class Component extends DCLogic {
     }).addTo(map);
 
     // --- Flow lines: NCKU (Tainan campus) out to every city that has ever
-    // hosted an intern. Aggregated at city-coordinate level (not jittered)
-    // so all firms in one city share a single flow line; line weight scales
-    // with that city's total intern count.
+    // hosted an intern. Each line ends at the firm's own dot, so firms
+    // sharing a position share a single flow line; line weight scales
+    // with the total intern count there.
     const NCKU = { lat: 22.9975, lng: 120.2189 };
     const cityFlow = new Map();
     firms.forEach((f) => {
-      const key = f.lat + ',' + f.lng;
-      if (!cityFlow.has(key)) cityFlow.set(key, { lat: f.lat, lng: f.lng, city: f.ci, country: f.co, total: 0, count: 0 });
+      const [lat, lng] = COORDS[f.n] || [f.lat, f.lng];
+      const key = lat + ',' + lng;
+      if (!cityFlow.has(key)) cityFlow.set(key, { lat, lng, city: f.ci, country: f.co, total: 0, count: 0 });
       const e = cityFlow.get(key);
       e.total += f.s + f.v;
       e.count += 1;
@@ -2154,21 +2437,19 @@ class Component extends DCLogic {
       clearTimeout(hintTimer);
       hintTimer = setTimeout(() => { hint.style.opacity = '0'; }, 1200);
     });
-    // One marker PER FIRM (not aggregated by city) so precise-geocoded
-    // addresses can spread firms out realistically within their city.
-    // Starts at a jittered city-center fallback; upgraded in place as each
-    // address resolves via Nominatim below.
+    // One marker PER FIRM (not aggregated by city), placed at its stored
+    // address position, or jittered around the city center without one.
     const maxCount = Math.max(1, ...firms.map((f) => f.s + f.v));
     const nodeFor = new Map();
     firms.forEach((f) => {
       const [ja, jb] = jitter(f.n, 0.045);
+      const at = COORDS[f.n];
       const node = {
-        lat: f.lat + ja,
-        lng: f.lng + jb,
+        lat: at ? at[0] : f.lat + ja,
+        lng: at ? at[1] : f.lng + jb,
         r: 5 + Math.sqrt(Math.max(f.s + f.v, 1) / maxCount) * 16,
-        precise: false,
         popup: () =>
-          `<div class="popup-firm-name">${f.n}</div>${f.ci}・${f.co}<br>學期 ${f.s}／寒暑 ${f.v} 人<br><span style="color:#8a8a8a;font-size:11px;">${node.precise ? '依登記地址精確定位' : '城市層級定位（精確定位中…）'}</span>`,
+          `<div class="popup-firm-name">${f.n}</div>${f.ci}・${f.co}<br>學期 ${f.s}／寒暑 ${f.v} 人<br><span style="color:#8a8a8a;font-size:11px;">${at ? COORD_LABEL[at[2]] : '城市層級定位'}</span>`,
       };
       nodeFor.set(f.n, node);
     });
@@ -2196,51 +2477,6 @@ class Component extends DCLogic {
     this._map = map;
     this._allMarkers = allNodes;
     this._twMarkers = firms.filter((f) => f.co === '台灣').map((f) => nodeFor.get(f.n));
-    // Progressive precise geocoding (Nominatim), cached in localStorage so
-    // a reload doesn't re-fetch. Runs at ~1 req/sec per Nominatim's usage
-    // policy; the map is fully usable at city-level precision meanwhile.
-    const CACHE_KEY = 'ncku-firm-geocode-cache-v1';
-    let cache = {};
-    try { cache = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); } catch (e) {}
-    const status = document.getElementById('geocode-status');
-    const toGeocode = firms.filter((f) => ADDR[f.n]);
-    let done = 0;
-
-    const applyPrecise = (f, lat, lng) => {
-      const node = nodeFor.get(f.n);
-      if (!node) return;
-      node.precise = true;
-      network.moveNode(node, lat, lng);
-    };
-    // Apply anything already cached immediately (no network wait).
-    toGeocode.forEach((f) => {
-      const hit = cache[f.n];
-      if (hit && typeof hit.lat === 'number') applyPrecise(f, hit.lat, hit.lng);
-    });
-
-    async function runGeocoding() {
-      for (const f of toGeocode) {
-        if (cache[f.n]) { done++; continue; }
-        const addr = ADDR[f.n];
-        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(addr)}`;
-        try {
-          const r = await fetch(url, { headers: { 'Accept-Language': 'zh-TW,en' } });
-          const j = await r.json();
-          if (j && j[0]) {
-            const lat = parseFloat(j[0].lat), lng = parseFloat(j[0].lon);
-            if (!isNaN(lat) && !isNaN(lng)) {
-              cache[f.n] = { lat, lng };
-              applyPrecise(f, lat, lng);
-              try { localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
-            }
-          }
-        } catch (e) { /* keep city-level fallback for this firm */ }
-        done++;
-        if (status) status.textContent = done < toGeocode.length ? `精確定位中 ${done}/${toGeocode.length}…` : '';
-        await new Promise((res) => setTimeout(res, 1100));
-      }
-    }
-    runGeocoding();
   }
 
   // Leaflet's fitBounds/flyToBounds path (_getBoundsCenterZoom -> getBoundsZoom)
