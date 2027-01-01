@@ -126,7 +126,7 @@
 
   <sc-if value="{{ hasReviews }}" hint-placeholder-val="{{ false }}">
   <h3 id="student-reviews" style="margin-top: var(--space-8);">學生評價（{{ reviewCount }}）</h3>
-  <div style="display:grid; gap: var(--space-3); max-width:720px; margin-bottom: var(--space-8);">
+  <div style="display:grid; gap: var(--space-3); margin-bottom: var(--space-8);">
     <sc-for list="{{ reviews }}" as="r" hint-placeholder-count="1">
     <div class="card reveal">
       <div class="card-kicker">{{ r.y }} 學年度 · 學期實習生回饋</div>
