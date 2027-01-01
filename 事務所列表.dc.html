@@ -451,12 +451,89 @@ const FIRMS = [
   { n: '有限会社Tommy’s Works', city: '東京', country: '日本', s: 0, v: 1, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-213', cats: ['綠建築', '住宅設計'], photoUrl: 'https://www.tommys-works.jp/wp-content/uploads/2019/03/15-33.jpg' },
   { n: 'Upton-Hansen Architects (UHA)', city: 'London', country: 'UK', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-214', cats: ['綠建築', '住宅設計'], photoUrl: 'https://storage.googleapis.com/storage.iecosyst.com/Image/1103_846bd4778b364e81b2fb17a986fae0f2.jpg' },
   { n: 'Urbanitree', city: 'Barcelona', country: 'Spain', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-215', cats: ['教育空間'], photoUrl: 'https://images.adsttc.com/media/images/686d/79b9/fa62/9514/4cdd/f61e/large_jpg/african-flow-kindergarten-urbanitree_4.jpg?1752005093' },
+  { n: 'IMO Architecture and Design 國際建築暨設計事務所', city: '台北', country: '台灣', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-216', cats: [] },
+  { n: '地方建築 behet bondzio lin architekten', city: '台中', country: '台灣', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-217', cats: [] },
+  { n: '羅宇杰工作室 LUO studio', city: '北京', country: '中國', s: 5, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-218', cats: [] },
+  { n: 'Chiangmai Life Architects', city: '清邁', country: '泰國', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-219', cats: [] },
+  { n: 'DOSIS', city: 'Madrid', country: 'Spain', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-220', cats: [] },
+  { n: 'Benedetta Tagliabue – EMBT', city: 'Barcelona', country: 'Spain', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-221', cats: [] },
+  { n: 'PLP Architecture', city: 'London', country: 'UK', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-222', cats: [] },
+  { n: 'Lipsky+Rollet architecture & environment', city: 'Paris', country: 'France', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-223', cats: [] },
+  { n: 'Urban Power', city: 'Copenhagen', country: 'Denmark', s: 1, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-224', cats: [] },
+  { n: 'NIO architecten / NIO +DC', city: 'Rotterdam', country: 'Netherlands', s: 3, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-225', cats: [] },
+  { n: '之物建築 Thinklab Architects', city: '高雄', country: '台灣', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-226', cats: [] },
+  { n: '之間建築工作室', city: '雲南', country: '中國', s: 2, v: 0, href: '事務所詳細頁-待更新.dc.html', slotId: 'firm-227', cats: [] },
 ];
 
 // 沒有專屬頁的事務所連到「資料待更新」頁，並帶上名稱與地點
 const firmHref = (f) => f.href.includes('待更新')
   ? f.href + '?' + new URLSearchParams({ n: f.n, city: f.city, country: f.country })
   : f.href;
+
+// 各事務所的學生回饋則數，用來排序；補上新回饋時請一併更新
+const REVIEW_COUNTS = {
+  '驚蟄國際 AYDesign': 2,
+  '玖柒聯合設計有限公司 YS SPACEDESIGN / 97 Studio': 2,
+  'LoCa Studio': 2,
+  '和光接物環境建築設計': 1,
+  'Cook Robotham Architecture Bureau (CRAB Studio)': 1,
+  '直向建筑': 1,
+  '潘冀聯合建築師事務所': 4,
+  '田中央聯合建築師事務所': 3,
+  'OOIIO Arquitectura': 5,
+  'DNA Barcelona Architects': 3,
+  '大玗設計+陳冠瑋建築師事務所': 1,
+  '沈庭增建築師事務所': 1,
+  '東木空間設計': 1,
+  '張瑪龍陳玉霖聯合建築師事務所 MAYU Architects': 4,
+  '境衍設計+林柏陽建築師事務所': 1,
+  '黎光樺建築師事務所': 1,
+  '千葉学建築計画事務所': 1,
+  '五十嵐淳建築設計事務所': 2,
+  '平井政俊建築設計事務所 Masatoshi Hirai Architects Atelier': 2,
+  '手塚建筑研究所 (Tezuka Architects)': 2,
+  '御手洗龍建築設計事務所': 1,
+  '團紀彥建築設計事務所': 1,
+  'C+A - Coelacanth and Associates (CAt)': 1,
+  'TORAFU ARCHITECTS': 1,
+  'Upton-Hansen Architects (UHA)': 2,
+  'Helsinki Zürich Office Ltd.': 2,
+  'BeAr Architects': 2,
+  '大將作聯合建築師事務所': 1,
+  '究境聯合建築師事務所 office aaa': 1,
+  '黃明威建築師事務所＋撃壤設計': 1,
+  'Camp Design inc.': 1,
+  '株式会社 SUEP / Hirokazu Suemitsu + Yoko Suemitsu': 1,
+  '小堀哲夫建築設計事務所 Tetsuo Kobori Architects': 1,
+  '家琨建築': 1,
+  '趙揚建築工作室': 1,
+  'IMO Architecture and Design 國際建築暨設計事務所': 1,
+  '地方建築 behet bondzio lin architekten': 1,
+  '羅宇杰工作室 LUO studio': 2,
+  'Chiangmai Life Architects': 1,
+  'DOSIS': 2,
+  'Benedetta Tagliabue – EMBT': 1,
+  'PLP Architecture': 1,
+  'Lipsky+Rollet architecture & environment': 1,
+  'Urban Power': 1,
+  'NIO architecten / NIO +DC': 2,
+  '之物建築 Thinklab Architects': 1,
+  '之間建築工作室': 1,
+};
+
+// 排序：有專屬頁 > 有學生回饋 > 有照片 > 其他；同一級再看照片、回饋則數、實習人次
+const richness = (f) => {
+  const reviews = REVIEW_COUNTS[f.n] || 0;
+  const photo = f.photoUrl ? 1 : 0;
+  const tier = !f.href.includes('待更新') ? 3 : reviews ? 2 : photo;
+  return [tier, photo, reviews, tier >= 2 ? f.s + f.v : 0];
+};
+const byRichness = (a, b) => {
+  const x = richness(a);
+  const y = richness(b);
+  const i = x.findIndex((v, k) => v !== y[k]);
+  return i < 0 ? 0 : y[i] - x[i];
+};
 
 class Component extends DCLogic {
   constructor(props) {
@@ -546,7 +623,7 @@ class Component extends DCLogic {
       if (this.state.regionFilter && f.city !== this.state.regionFilter) return false;
       if (q && !f.n.toLowerCase().includes(q)) return false;
       return true;
-    }).sort((a, b) => (b.photoUrl ? 1 : 0) - (a.photoUrl ? 1 : 0)); // 有照片的排前面，其餘維持原順序
+    }).sort(byRichness);
 
     const regionOptions = [...new Set(pool.map((f) => f.city))];
 
