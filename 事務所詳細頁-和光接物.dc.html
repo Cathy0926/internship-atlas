@@ -17,8 +17,6 @@
     body { margin: 0; }
     .wrap { max-width: 1080px; margin: 0 auto; padding: 0 var(--space-6) var(--space-8); }
     .stat-num { font-family: var(--font-heading); font-weight: 400; font-size: 40px; line-height: 1; color: var(--color-accent-700); }
-    .tabbtn { background: none; border: none; font-family: var(--font-heading); font-weight: var(--font-heading-weight); font-size: 16px; padding: var(--space-2) 0; cursor: pointer; color: color-mix(in srgb, var(--color-text) 55%, transparent); border-bottom: 2px solid transparent; }
-    .tabbtn.active { color: var(--color-text); border-bottom-color: var(--color-accent); }
     /* 雷達圖卡片：左欄保留足夠寬度，手機改上下排列 */
     .radar-layout { display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
     .radar-layout svg { display: block; }
@@ -41,10 +39,52 @@
     .radar-ping { transform-box: view-box; transform-origin: 150px 130px; fill: none; stroke: var(--color-accent); stroke-width: 2.5; transform: scale(0.15); opacity: 0; }
     .radar-ping.radar-in-view { animation: radar-ping 3.4s cubic-bezier(.22,1,.36,1) forwards; }
     @keyframes radar-ping { 0% { transform: scale(0.15); opacity: 0.9; } 100% { transform: scale(1.9); opacity: 0; } }
+    /* 滿版封面：照片與名稱先出現，往下捲才是文字 */
+    .nav { position: fixed; inset: 0 0 auto 0; z-index: 50; background: var(--color-bg); transition: background-color .35s ease, color .35s ease, border-color .35s ease; }
+    .nav.over-hero { background: transparent; color: #fff; border-bottom-color: transparent; }
+    .nav.over-hero .nav-brand img { border-radius: 50%; }
+    .nav a { white-space: nowrap; }
+    .nav.over-hero a:hover { color: #fff; text-decoration: underline; text-underline-offset: 5px; }
+    .nav.over-hero #nav-search-label { background: transparent !important; border-color: rgba(255,255,255,.55); }
+    .nav.over-hero #nav-search-label input { color: #fff !important; }
+    .nav.over-hero #nav-search-label input::placeholder { color: rgba(255,255,255,.8); }
+    .hero { position: relative; height: 100vh; height: 100svh; min-height: 540px; overflow: hidden; background: #20242a; color: #fff; }
+    .hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%; animation: hero-settle 2.2s cubic-bezier(.16,1,.3,1) both; }
+    .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(12,16,22,.55) 0%, rgba(12,16,22,.12) 24%, rgba(12,16,22,0) 46%, rgba(12,16,22,.78) 100%); }
+    .hero-top, .hero-bottom { position: absolute; z-index: 1; left: clamp(20px, 3.2vw, 56px); right: clamp(20px, 3.2vw, 56px); }
+    .hero-top { top: 84px; display: flex; align-items: center; gap: 20px; font-size: 13px; }
+    .hero-top i { flex: 1; height: 1px; background: rgba(255,255,255,.45); }
+    .hero-top a { color: #fff; }
+    .hero-bottom { bottom: clamp(28px, 5vh, 56px); display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; animation: hero-rise 1.1s .35s cubic-bezier(.16,1,.3,1) both; }
+    .hero h1 { margin: 0; color: #fff; font-weight: 500; font-size: clamp(34px, 6vw, 92px); line-height: 1.15; letter-spacing: .02em; word-break: keep-all; }
+    .hero-sub { margin: 12px 0 0; font-size: 16px; color: rgba(255,255,255,.9); }
+    .hero-more { flex-shrink: 0; width: 52px; height: 52px; display: grid; place-items: center; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.6); cursor: pointer; transition: background-color .25s ease, color .25s ease; }
+    .hero-more:hover { background: #fff; color: #221a1a; }
+    .hero-more:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    @keyframes hero-settle { from { transform: scale(1.06); } to { transform: none; } }
+    @keyframes hero-rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+    .intro { padding: clamp(64px, 11vh, 128px) 0 clamp(48px, 8vh, 88px); scroll-margin-top: 40px; }
+    .intro-quote { font-family: var(--font-heading); font-weight: 500; font-size: clamp(25px, 3.5vw, 42px); line-height: 1.5; color: var(--color-accent-700); margin: 0 0 clamp(32px, 6vh, 60px); word-break: keep-all; }
+    .intro-grid { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: clamp(32px, 6vw, 80px); border-top: 1px solid var(--color-divider); padding-top: var(--space-6); }
+    .intro-facts dl { margin: 0 0 var(--space-6); }
+    .intro-facts dt { font-size: 13px; color: color-mix(in srgb, var(--color-text) 65%, transparent); }
+    .intro-facts dd { margin: 2px 0 var(--space-4); font-size: 15px; line-height: 1.7; }
+    .reveal { transition: opacity .9s ease, transform .9s cubic-bezier(.16,1,.3,1); }
+    .reveal.reveal-wait { opacity: 0; transform: translateY(32px); }
+    @media (max-width: 700px) {
+      .nav { gap: 14px; padding: 12px 16px; }
+      .nav .nav-brand { font-size: 0; gap: 0 !important; }
+      #nav-search-label { display: none !important; }
+      .hero-top { top: 76px; }
+      .intro-grid { grid-template-columns: minmax(0, 1fr); }
+      .intro-body { order: -1; }
+      .hero-img { object-position: 62% 50%; }
+    }
+    @media (prefers-reduced-motion: reduce) { .hero-img, .hero-bottom { animation: none; } .reveal { transition: none; } }
   </style>
 </helmet>
 
-<nav class="nav">
+<nav class="nav over-hero">
   <a href="實習地圖.dc.html?skipIntro=1" class="nav-brand" style="display:flex; align-items:center; gap:8px; text-decoration:none; color:inherit;"><img src="assets/ncku-logo.png" alt="國立成功大學校徽" style="height:26px; width:26px; object-fit:contain;">成大建築教學實務線上平台</a>
   <a href="實習地圖.dc.html?skipIntro=1">首頁</a>
   <a href="事務所列表.dc.html">合作事務所</a>
@@ -71,53 +111,53 @@
   </button>
 </nav>
 
+<header class="hero" id="firm-hero">
+  <img class="hero-img" src="https://images.adsttc.com/media/images/58f5/88cd/e58e/ceac/3100/00ba/large_jpg/L10.jpg" alt="和光接物環境建築設計 照片">
+  <div class="hero-top">
+    <span><a href="實習地圖.dc.html?skipIntro=1">首頁</a> / <a href="事務所列表.dc.html">合作事務所</a></span>
+    <i></i>
+    <span>台南 · 台灣</span>
+  </div>
+  <div class="hero-bottom">
+    <div>
+      <h1>和光接物<wbr>環境建築設計</h1>
+      <p class="hero-sub">建築師事務所 · 台南市中西區</p>
+    </div>
+    <button type="button" class="hero-more" aria-label="往下看事務所介紹" onClick="{{ scrollToIntro }}">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"></path><path d="m5 13 7 7 7-7"></path></svg>
+    </button>
+  </div>
+</header>
+
 <div class="wrap">
 
-  <p style="font-size:13px; margin: var(--space-4) 0 var(--space-6); opacity:0.75;">
-    <a href="實習地圖.dc.html?skipIntro=1">首頁</a> / <a href="事務所列表.dc.html">合作事務所</a> / <span>和光接物環境建築設計</span>
-  </p>
-
-  <div style="display:grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); align-items:start;">
-    <div class="plate" style="aspect-ratio:4/3;">
-      <image-slot id="firm-photo-hoguangjiewu" shape="rect" src="https://www.wowlavie.com/files/article/a0/4910/atl_m_140004910_204.jpg" placeholder="和光接物環境建築設計 照片"></image-slot>
-    </div>
-
-    <div>
-      <h1 style="font-size:38px; margin-bottom: var(--space-2);">和光接物環境建築設計</h1>
-      <p class="text-muted" style="font-size:15px; margin-bottom: var(--space-4);">建築師事務所 · 台南市中西區</p>
-
-      <div style="display:flex; gap: var(--space-2); align-items:center; margin-bottom: var(--space-4);">
-        <input type="number" class="input" style="width:64px; text-align:center;" value="1" min="1" aria-label="數量">
-        <button type="button" class="btn btn-primary">加入收藏清單</button>
+  <section class="intro" id="firm-intro">
+    <h2 class="reveal" style="font-size:15px; margin: 0 0 var(--space-4);">事務所介紹</h2>
+    <p class="intro-quote reveal">「和其光，<wbr>同其塵。」</p>
+    <div class="intro-grid reveal">
+      <div class="intro-facts">
+        <dl>
+          <dt>地址</dt><dd>台南市中西區開山路235巷19號</dd>
+          <dt>地區</dt><dd>台南 · 台灣</dd>
+          <dt>代表作</dt><dd>新化鄭宅、嘉義朴子李宅</dd>
+        </dl>
+        <p style="font-size:13px; margin: 0 0 var(--space-4); display:flex; gap:8px; flex-wrap:wrap;">
+          <span class="tag tag-outline" style="white-space:nowrap;">提供學期實習</span>
+          <span class="tag tag-outline" style="white-space:nowrap;">提供寒暑假實習</span>
+        </p>
+        <div style="display:flex; gap: var(--space-2); align-items:center;">
+          <input type="number" class="input" style="width:64px; text-align:center;" value="1" min="1" aria-label="數量">
+          <button type="button" class="btn btn-primary">加入收藏清單</button>
+        </div>
       </div>
-
-      <p style="font-size:13px; margin-bottom: var(--space-4); display:flex; gap:8px; flex-wrap:wrap;">
-        <span class="tag tag-outline" style="white-space:nowrap;">提供學期實習</span>
-        <span class="tag tag-outline" style="white-space:nowrap;">提供寒暑假實習</span>
-      </p>
-
-      <hr class="hr">
-
-      <table class="table" style="margin-top: var(--space-3);">
-        <tbody>
-          <tr><td style="width:110px; font-family:var(--font-heading); font-weight:var(--font-heading-weight);">地址</td><td>台南市中西區開山路235巷19號</td></tr>
-          <tr><td style="font-family:var(--font-heading); font-weight:var(--font-heading-weight);">地區</td><td>台南 · 台灣</td></tr>
-        </tbody>
-      </table>
+      <p class="intro-body" style="line-height:2; margin:0;">〈和光接物〉裡的和光，指每個生命的原初是光，來到這個世界，用各自的方式與步調去圓滿生命，光與光之間原本就沒有界線，期許生命間能互相傾聽與成就，無我無人不分彼此，相信就能相互輝映並光明暗處與天地；而接物，是幫助他人、接引萬物的意思，除了對人，也對萬物的成形充滿感激與尊重，每件事的完成與發生都有他的原因也都非主觀表象所為，一草一木皆有他運行的道理，萬物一體，一切唯一，和諧地與自然的頻率及脈動接軌，是我們對設計的要求與期望。</p>
     </div>
-  </div>
-
-  <hr class="hr" style="margin-top: var(--space-8);">
-
-  <h2 style="font-size:26px; margin-bottom: var(--space-3);">事務所介紹</h2>
-  <p style="font-family: var(--font-heading); font-style: italic; font-size:19px; color: var(--color-accent-700); text-align:center; margin: 0 0 var(--space-3);">「和其光，同其塵。」</p>
-  <p style="line-height:1.9; margin-bottom: var(--space-3);">〈和光接物〉裡的和光，指每個生命的原初是光，來到這個世界，用各自的方式與步調去圓滿生命，光與光之間原本就沒有界線，期許生命間能互相傾聽與成就，無我無人不分彼此，相信就能相互輝映並光明暗處與天地；而接物，是幫助他人、接引萬物的意思，除了對人，也對萬物的成形充滿感激與尊重，每件事的完成與發生都有他的原因也都非主觀表象所為，一草一木皆有他運行的道理，萬物一體，一切唯一，和諧地與自然的頻率及脈動接軌，是我們對設計的要求與期望。</p>
-  <p style="line-height:1.9; margin-bottom: var(--space-8);">代表作：新化鄭宅、嘉義朴子李宅</p>
+  </section>
 
   <h2 style="font-size:26px; margin-bottom: var(--space-1);">實習概況</h2>
   <p class="text-muted" style="font-size:12px; margin-bottom: var(--space-6);">＊ 以下數據取自校方實習資料庫，將隨學期回報持續更新</p>
 
-  <div class="glass-bed" style="margin-bottom: var(--space-8);">
+  <div class="glass-bed reveal" style="margin-bottom: var(--space-8);">
     <div style="display:grid; grid-template-columns: repeat(3,1fr); gap: var(--space-4);">
       <div class="glass-card" style="padding: var(--space-4);">
         <div class="stat-num"><b>15</b></div>
@@ -134,7 +174,7 @@
     </div>
   </div>
 
-  <div class="glass-card" style="margin-bottom: var(--space-8); padding: var(--space-5, 23px);">
+  <div class="glass-card reveal" style="margin-bottom: var(--space-8); padding: var(--space-5, 23px);">
     <div class="radar-layout">
       <div>
         <div class="card-kicker" style="text-align: center">事務所類型雷達圖（示意）</div>
@@ -180,22 +220,9 @@
 
   <hr class="hr" style="margin-bottom: var(--space-4);">
 
-  <div style="display:flex; gap: var(--space-6); border-bottom:1px solid var(--color-divider);">
-    <button type="button" class="{{ suppTabClass }}" onClick="{{ scrollToSupp }}">補充資訊</button>
-    <button type="button" class="{{ reviewsTabClass }}" onClick="{{ scrollToReviews }}">學生評價（1）</button>
-  </div>
-
-  <h3 id="supp-info" style="margin-top: var(--space-6); scroll-margin-top: 16px;">補充資訊</h3>
-  <table class="table" style="max-width:640px;">
-    <tbody>
-      <tr><td style="width:160px; font-family:var(--font-heading); font-weight:var(--font-heading-weight);">地區</td><td>台南 · 台灣</td></tr>
-      <tr><td style="font-family:var(--font-heading); font-weight:var(--font-heading-weight);">公司類型</td><td>建築師事務所</td></tr>
-    </tbody>
-  </table>
-
-  <h3 id="student-reviews" style="margin-top: var(--space-8); scroll-margin-top: 16px;">學生評價</h3>
+  <h3 id="student-reviews" style="margin-top: var(--space-6);">學生評價（1）</h3>
   <div style="display:grid; gap: var(--space-3); max-width:720px; margin-bottom: var(--space-8);">
-    <div class="card">
+    <div class="card reveal">
       <div class="card-kicker">114 學年度 · 學期實習生回饋</div>
       <p class="card-body">這是一間包容力很高的事務所，不會讓人有很大的壓力，正職們也都不會高高在上使喚人，我一直都是被很有耐心地對待；他們會給我很多他們認為我能從中獲得知識的工作，也會給我機會讓我氣熟悉、熟練，還會有機會參與到他們之間對於圖面或是實際施工經驗的交流分享，只要一直保持想學習的心態的話，能夠從中獲得很多，他們不會教我們去使用新興的軟體但也不會拒絕接受新的事物，可以感受到事務所是在每個正職彼此之間的互助、建議與不斷分享交流之中越來越好的。和光可能會更適合能夠接受工作與私底下生活是不完全分開的人來實習，跟正職之間會有很多彼此分享生活或是進入到對方工作以外的生活的時候，例如有同事私底下也是好朋友的狀態，或一起打球、一起去逛好市多，事務所也時不時會有下班以後的活動，例如廚藝大賽這種與工作無關的聚會，不是那種一板一眼準時打卡上下班的工作型態。</p>
       <div class="card-meta">— 匿名學生回饋</div>
@@ -207,9 +234,32 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script>
 class Component extends DCLogic {
-  state = { activeTab: 'supp' };
+  // 選單在封面照片上是透明白字，離開封面後變回底色；文字區塊捲到才浮現
+  _initHero() {
+    const hero = document.getElementById('firm-hero');
+    const nav = document.querySelector('.nav');
+    if (!hero || !nav) return;
+    new IntersectionObserver(
+      ([e]) => nav.classList.toggle('over-hero', e.isIntersecting),
+      { rootMargin: '-210px 0px 0px 0px' }
+    ).observe(hero);
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        e.target.classList.remove('reveal-wait');
+        io.unobserve(e.target);
+      });
+    }, { rootMargin: '0px 0px -10% 0px' });
+    document.querySelectorAll('.reveal').forEach((el) => {
+      el.classList.add('reveal-wait');
+      io.observe(el);
+    });
+  }
 
   componentDidMount() {
+    this._initHero();
     const themeBtn = document.getElementById('theme-toggle');
     if (themeBtn && !themeBtn._nckuThemeWired) {
       themeBtn._nckuThemeWired = true;
@@ -236,16 +286,11 @@ class Component extends DCLogic {
     root.forEach((el) => io.observe(el));
   }
 
-  _scrollToId(id) {
+  _scrollToId(id, offset = 84) {
     const el = document.getElementById(id);
     if (!el) return;
-    const top = el.getBoundingClientRect().top + window.pageYOffset - 16;
+    const top = el.getBoundingClientRect().top + window.pageYOffset - offset;
     window.scrollTo({ top, behavior: 'smooth' });
-  }
-
-  _selectTab(tab, id) {
-    this.setState({ activeTab: tab });
-    this._scrollToId(id);
   }
 
   _setSearchExpanded(expanded) {
@@ -255,12 +300,9 @@ class Component extends DCLogic {
 
   renderVals() {
     return {
+      scrollToIntro: () => this._scrollToId('firm-intro', 56),
       expandSearch: () => this._setSearchExpanded(true),
       collapseSearch: () => this._setSearchExpanded(false),
-      suppTabClass: 'tabbtn' + (this.state.activeTab === 'supp' ? ' active' : ''),
-      reviewsTabClass: 'tabbtn' + (this.state.activeTab === 'reviews' ? ' active' : ''),
-      scrollToSupp: () => this._selectTab('supp', 'supp-info'),
-      scrollToReviews: () => this._selectTab('reviews', 'student-reviews'),
     };
   }
 }
